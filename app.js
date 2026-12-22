@@ -459,8 +459,8 @@ function kDraw(){
   }
   K.cl.addMarkers(marks);kLabels();kList();
 }
-function kLabels(){if(!K.map||!K.labs)return;var lv=K.map.getLevel(),b=K.map.getBounds(),on=lv<=8,n=0;
-  K.labs.forEach(function(o){var show=on&&b.contain(o.getPosition())&&n<150;if(show)n++;var want=show?K.map:null;if(o.getMap()!==want)o.setMap(want)})}
+function kLabels(){if(!K.map||!K.labs)return;var lv=K.map.getLevel(),b=K.map.getBounds(),on=lv<=9,n=0;
+  K.labs.forEach(function(o){var show=on&&b.contain(o.getPosition())&&n<90;if(show)n++;var want=show?K.map:null;if(o.getMap()!==want)o.setMap(want)})}
 function kList(){
   if(!K.map)return;var b=K.map.getBounds(),lt=$('#mlt'),ls=$('#mlist'),cn=$('#mcnt');if(!ls)return;
   var layer=M.layer||'golf';
