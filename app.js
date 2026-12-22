@@ -116,7 +116,7 @@ function card(c){
 }
 function pcard(p){
   var isP=p.kind==='practice',cat=isP?p.type:(foodCat(p)===p.type?p.type:foodCat(p)+' · '+p.type),open=isOpenNow(p)===true,tel=(window.PPHONE||{})[p.id];
-  return '<button class="place" data-pid="'+esc(p.id)+'"><span class="tbox ico" style="background:'+(isP?'#f1ebf8':'#fbe9e7')+'">'+(isP?ICO.swing:'<span class="femo" aria-hidden="true">'+(FEMO[foodCat(p)]||'🍴')+'</span>')+'</span><span class="pcopy"><strong class="pnm">'+esc(p.name)+'</strong><small>'+esc(p.city)+' · '+esc(cat)+(tel?' · 전화 가능':'')+'</small></span><span class="pbadges">'+(open?'<span class="badge">영업중</span>':'')+'</span></button>';
+  return '<button class="place" data-pid="'+esc(p.id)+'"><span class="tbox ico" style="background:'+(isP?'#f1ebf8':'#fbe9e7')+'">'+(isP?ICO.swing:'<span class="femo" aria-hidden="true">'+(p.cvs?cvsEmo(p):(FEMO[foodCat(p)]||'🍴'))+'</span>')+'</span><span class="pcopy"><strong class="pnm">'+esc(p.name)+'</strong><small>'+esc(p.city)+' · '+esc(cat)+(tel?' · 전화 가능':'')+'</small></span><span class="pbadges">'+(open?'<span class="badge">영업중</span>':'')+'</span></button>';
 }
 function link(url,label,cls){return '<a class="'+(cls||'src')+'" href="'+esc(url)+'" rel="noopener">'+label+'</a>'}
 function chipRow(sel,attr){
@@ -582,7 +582,7 @@ function drawPlaceLayer(h,k,X0,Y0,X1,Y1,vp,V){
   });
   exact.forEach(function(p){var x=px(p.pt[1]),y=py(p.pt[0]);if(x<X0||x>X1||y<Y0||y>Y1)return;var r=4.5/k;HIT.push({x:x,y:y,t:'pp',id:p.id,r:r});
     h+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" style="fill:'+col+';stroke:#fff;stroke-width:'+(1.4/k)+'px"/>'});
-  CV.forEach(function(p){var x=px(p.pt[1]),y=py(p.pt[0]);if(x<X0||x>X1||y<Y0||y>Y1)return;var r=3/k;HIT.push({x:x,y:y,t:'pp',id:p.id,r:r});h+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" style="fill:#8a8f8c;stroke:#fff;stroke-width:'+(1/k)+'px"/>'});
+  CV.forEach(function(p){var x=px(p.pt[1]),y=py(p.pt[0]);if(x<X0||x>X1||y<Y0||y>Y1)return;var r=3/k;HIT.push({x:x,y:y,t:'pp',id:p.id,r:r});h+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" style="fill:'+cvsCol(p)+';stroke:#fff;stroke-width:'+(1/k)+'px"/>'});
   M.hit=HIT;$('#dyn').innerHTML=h;vp.setAttribute('transform','translate('+V.tx+' '+V.ty+') scale('+k+')');
   var pv=$('#mprev'),g=M.psel&&grp[M.psel];
   if(g){pv.innerHTML='<div class="mpv mpg"><span class="mpt"><strong>'+esc(g.region+' '+g.city)+'</strong><span class="badge" style="background:'+(isP?'#f1ebf8':'#fbe9e7')+'">'+(isP?'연습장 ':'식당 ')+g.l.length+'곳</span></span><span class="mps">시·군 단위 위치입니다. 정확한 위치는 각 항목의 지도 링크로 확인하세요.</span>'+
@@ -751,6 +751,7 @@ function bindMap(){
 /* ---------- 연습장 · 식당 · 이벤트 ---------- */
 var PF={region:{},q:'',cat:{},open:false};
 var FCATS={'편의점':/^편의점$/,'한식':/한식|기사식당|한정식|백반|죽|쌈밥|비빔|찌개|전골|보쌈|족발|두부|산채|향토|토속/,'고기·구이':/육류|고기|식육|두루치기|타조|갈비|삼겹|곱창|막창|닭|오리|양꼬치|구이|숯불|바베큐|바비큐|훈제|흑돼지|한우/,'해산물·회':/해물|생선|회(?!관)|횟집|장어|매운탕|대게|꽃게|게장|^게|,게|조개|복어|복집|아구|아귀|굴|전복|낙지|오징어|추어|민물|송어|해산/,'국밥·탕':/샤브|국밥|설렁탕|곰탕|순대|감자탕|해장국|탕|수육/,'면·분식':/국수|칼국수|냉면|막국수|우동|분식|라면|수제비|만두|국시|메밀/,'일식':/일식(?!당)|초밥|스시|돈까스|돈가스|라멘|이자카야|덮밥/,'양식':/양식|이탈리|파스타|피자|스테이크|햄버거|브런치|레스토랑|샐러드/,'중식':/중국|중식|짜장|짬뽕|탕수/,'아시아':/베트남|인도음식|동남아|태국|쌀국수|커리|케밥|튀르키예/,'치킨·호프':/치킨|호프|요리주점/,'카페·디저트':/카페|커피|제과|베이커리|디저트|빵|아이스크림/};
+var CVSB={'GS25':['🔵','#1f6fd1'],'CU':['🟣','#7b3fb3'],'세븐일레븐':['🟢','#1a8f4c'],'이마트24':['🟡','#e0b100'],'씨스페이스24':['🟠','#e8801f']};function cvsEmo(p){var b=CVSB[p&&p.brand];return b?b[0]:'🏪'}function cvsCol(p){var b=CVSB[p&&p.brand];return b?b[1]:'#8a8f8c'}
 var FEMO={'편의점':'🏪','한식':'🍚','고기·구이':'🥩','해산물·회':'🐟','국밥·탕':'🍲','면·분식':'🍜','일식':'🍣','양식':'🍝','중식':'🥟','아시아':'🍛','치킨·호프':'🍗','카페·디저트':'☕','기타':'🍴'};
 var FORDER=['편의점','일식','양식','중식','아시아','치킨·호프','카페·디저트','해산물·회','국밥·탕','면·분식','고기·구이','한식'];
 function foodCat(p){
@@ -1091,13 +1092,13 @@ function sheetHTML(c){
   h+='</div>';
   /* 9 주변 */
   var fn=((window.FOODNEAR||{})[c.id]||[]).map(function(x){var p=PBY[x[0]];return p?{p:p,d:x[1]}:null}).filter(Boolean);
-  if(fn.length)h+='<div class="blk"><h3>골프장 주변 식당 <small style="font-weight:500;color:var(--muted)">· '+fn.length+'곳</small></h3><div class="near">'+fn.slice(0,10).map(function(o){var p=o.p;return '<a href="javascript:void(0)" data-pid="'+p.id+'"><span><span class="femo" aria-hidden="true">'+(FEMO[foodCat(p)]||'')+'</span> '+esc(p.name)+'</span><small>'+esc(p.type||'')+(o.d!=null?' · 직선 '+o.d+'km':'')+'</small></a>'}).join('')+'</div><p class="small" style="margin-top:6px">Google 지도 장소 정보 기준 · 방문 전 영업 여부를 확인하세요.</p></div>';
+  if(fn.length)h+='<div class="blk"><h3>골프장 주변 식당 <small style="font-weight:500;color:var(--muted)">· '+fn.length+'곳</small></h3><div class="near">'+fn.slice(0,10).map(function(o){var p=o.p;return '<a href="javascript:void(0)" data-pid="'+p.id+'"><span><span class="femo" aria-hidden="true">'+(p.cvs?cvsEmo(p):(FEMO[foodCat(p)]||''))+'</span> '+esc(p.name)+'</span><small>'+esc(p.type||'')+(o.d!=null?' · 직선 '+o.d+'km':'')+'</small></a>'}).join('')+'</div><p class="small" style="margin-top:6px">Google 지도 장소 정보 기준 · 방문 전 영업 여부를 확인하세요.</p></div>';
   var pn=(window.PRACNEAR||{})[c.id],pl=(pn||[]).map(function(x){var p=PBY[x[0]];return p?{p:p,d:x[1]}:null}).filter(Boolean);
   if(pn)h+='<div class="blk"><h3>골프장 주변 연습장 <small style="font-weight:500;color:var(--muted)">· 반경 10km'+(pl.length?' · '+pl.length+'곳':'')+'</small></h3>'+(pl.length?'<div class="near">'+pl.map(function(o){var p=o.p;return '<a href="javascript:void(0)" data-pid="'+p.id+'"><span>⛳ '+esc(p.name)+'</span><small>'+esc(p.type||'')+' · 직선 '+o.d+'km</small></a>'}).join('')+'</div>':'<div class="small">반경 10km 안에서 타석형 골프연습장을 찾지 못했습니다.</div>')+'<p class="small" style="margin-top:6px">카카오맵 장소 정보 기준(분류 ‘골프연습장’) · 스크린·실내 연습장 제외 · 방문 전 영업 여부를 확인하세요.</p></div>';
   var near=PLACES.filter(function(p){return !p.cvs&&p.city===c.city&&p.region===c.region&&!(fn.length&&p.kind==='food')&&!(pn&&p.kind==='practice')}).sort(function(x,y){return (x.kind==='practice'?0:1)-(y.kind==='practice'?0:1)}).slice(0,10);
   if(near.length||!(pn||fn.length))h+='<div class="blk"><h3><span class="n">9</span>주변 연습장 · 식당</h3>'+(near.length?'<div class="near">'+near.map(function(p){return '<a href="javascript:void(0)" data-pid="'+p.id+'"><span>'+(p.kind==='practice'?'':'')+esc(p.name)+'</span><small>'+esc(p.type)+'</small></a>'}).join('')+'</div>':'<div class="small">'+esc(c.city)+' 지역의 연습장·식당은 아직 수집 전입니다. 지역별로 순차 추가합니다.</div>')+'</div>';
   var cn=(window.CVS_NEAR||{})[c.id];
-  if(cn&&cn.length)h+='<div class="blk"><h3>가까운 편의점 <small style="font-weight:500;color:var(--muted)">· '+((window.CVS_FAR||{})[c.id]?'5km 안에는 없어 가장 가까운 3곳':'반경 5km')+'</small></h3><div class="near">'+cn.slice(0,4).map(function(x){var p=PBY['v'+x[0]];return p?'<a href="javascript:void(0)" data-pid="'+p.id+'"><span>🏪 '+esc(p.name)+'</span><small>골프장에서 직선 '+x[1]+'km</small></a>':''}).join('')+'</div><p class="small" style="margin-top:6px">카카오맵 등록 정보 기준 · 확인일 '+esc(window.CVS_CHECKED||'')+(cn.length>4?' · 이 밖에 '+(cn.length-4)+'곳':'')+'</p></div>';
+  if(cn&&cn.length)h+='<div class="blk"><h3>가까운 편의점 <small style="font-weight:500;color:var(--muted)">· '+((window.CVS_FAR||{})[c.id]?'5km 안에는 없어 가장 가까운 3곳':'반경 5km')+'</small></h3><div class="near">'+cn.slice(0,4).map(function(x){var p=PBY['v'+x[0]];return p?'<a href="javascript:void(0)" data-pid="'+p.id+'"><span>'+cvsEmo(p)+' '+esc(p.name)+'</span><small>골프장에서 직선 '+x[1]+'km</small></a>':''}).join('')+'</div><p class="small" style="margin-top:6px">카카오맵 등록 정보 기준 · 확인일 '+esc(window.CVS_CHECKED||'')+(cn.length>4?' · 이 밖에 '+(cn.length-4)+'곳':'')+'</p></div>';
   return h+'</div>';
 }
 function placeHTML(p){
