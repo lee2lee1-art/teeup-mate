@@ -373,6 +373,89 @@ function fsheet(title,body,cnt,onReset){
   var r=$('#freset',$('#sheet'));if(r)r.addEventListener('click',onReset);
 }
 function segHTML(list,cur,attr){return '<div class="seg">'+list.map(function(x){return '<button '+attr+'="'+x[0]+'" class="'+(String(cur)===String(x[0])?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>'}
+
+/* ---------- 카카오 지도 (자체 주소에서만 사용, 실패하면 기존 지도로) ---------- */
+var KMAP_KEY='10f976f739a94e02f32716cf4010ffef';
+var K={ok:false,map:null,cl:null,imgs:{}};
+(function(){
+  if(!/(^|\.)teeup-mate\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname))return;
+  var sc=document.createElement('script');
+  sc.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+KMAP_KEY+'&autoload=false&libraries=clusterer';
+  sc.onload=function(){try{kakao.maps.load(function(){K.ok=true;if(current()==='map')render()})}catch(e){}};
+  document.head.appendChild(sc);
+})();
+function kOn(){return K.ok&&K.map&&document.getElementById('kmap')}
+function kCss(v){try{return getComputedStyle(document.documentElement).getPropertyValue(v).trim()||'#6b7d72'}catch(e){return '#6b7d72'}}
+function kImg(fill,fill2,ring,size){
+  var key=fill+'|'+fill2+'|'+ring+'|'+size;if(K.imgs[key])return K.imgs[key];
+  var r=size/2,body=fill2?'<path d="M'+r+' 2 A'+(r-2)+' '+(r-2)+' 0 0 0 '+r+' '+(size-2)+'Z" fill="'+fill+'"/><path d="M'+r+' 2 A'+(r-2)+' '+(r-2)+' 0 0 1 '+r+' '+(size-2)+'Z" fill="'+fill2+'"/>':'<circle cx="'+r+'" cy="'+r+'" r="'+(r-2)+'" fill="'+fill+'"/>';
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'">'+body+'<circle cx="'+r+'" cy="'+r+'" r="'+(r-2)+'" fill="none" stroke="'+(ring?'#1b2a22':'#fff')+'" stroke-width="'+(ring?2.6:2)+'"/></svg>';
+  var im=new kakao.maps.MarkerImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),new kakao.maps.Size(size,size),{offset:new kakao.maps.Point(r,r)});
+  K.imgs[key]=im;return im;
+}
+function kInit(){
+  var el=document.getElementById('kmap');if(!el)return;
+  K.map=new kakao.maps.Map(el,{center:new kakao.maps.LatLng(36.3,127.8),level:13});
+  K.map.setMaxLevel(13);
+  K.cl=new kakao.maps.MarkerClusterer({map:K.map,averageCenter:true,minLevel:8,gridSize:56,minClusterSize:2,
+    styles:[{width:'38px',height:'38px',background:'rgba(33,87,61,.88)',borderRadius:'19px',color:'#fff',textAlign:'center',fontWeight:'700',lineHeight:'38px',fontSize:'13px',border:'2px solid #fff'},
+            {width:'46px',height:'46px',background:'rgba(33,87,61,.9)',borderRadius:'23px',color:'#fff',textAlign:'center',fontWeight:'700',lineHeight:'46px',fontSize:'14px',border:'2px solid #fff'},
+            {width:'56px',height:'56px',background:'rgba(21,61,41,.92)',borderRadius:'28px',color:'#fff',textAlign:'center',fontWeight:'800',lineHeight:'56px',fontSize:'15px',border:'2px solid #fff'}],
+    calculator:[10,40]});
+  kakao.maps.event.addListener(K.map,'idle',kList);
+  kakao.maps.event.addListener(K.map,'click',function(){var p=$('#mprev');if(p)p.hidden=true});
+  var zi=$('#zin'),zo=$('#zout'),zr=$('#zrs'),zf=$('#zfs');
+  if(zi)zi.addEventListener('click',function(){K.map.setLevel(Math.max(1,K.map.getLevel()-1),{animate:true})});
+  if(zo)zo.addEventListener('click',function(){K.map.setLevel(Math.min(13,K.map.getLevel()+1),{animate:true})});
+  if(zr)zr.addEventListener('click',kReset);
+  if(zf)zf.addEventListener('click',function(){var w=$('.mapwrap');w.classList.toggle('full');zf.textContent=w.classList.contains('full')?'✕':'⤢';setTimeout(function(){K.map.relayout()},60)});
+  kDraw();
+}
+function kReset(){if(!K.map)return;K.map.setLevel(13);K.map.setCenter(new kakao.maps.LatLng(36.3,127.8))}
+function kFit(pts){
+  if(!K.map)return;if(!pts.length){toast('표시할 골프장이 없습니다');return}
+  var b=new kakao.maps.LatLngBounds();pts.forEach(function(p){b.extend(new kakao.maps.LatLng(p[0],p[1]))});K.map.setBounds(b,40,40,40,40);
+}
+function kSel(id){var c=BY[id];if(!c||!c.pt||!K.map)return;K.map.setLevel(5);K.map.setCenter(new kakao.maps.LatLng(c.pt[0],c.pt[1]));kPrev([c])}
+function kPrev(list){
+  var p=$('#mprev');if(!p)return;
+  p.innerHTML='<div class="list">'+list.map(function(x){return card(x)}).join('')+'</div>';p.hidden=false;
+}
+function kDraw(){
+  if(!K.map)return;K.cl.clear();var marks=[];
+  var layer=M.layer||'golf',st=$('#mst');
+  if(layer==='golf'){
+    var VN=visN();
+    mapPoints().forEach(function(r){
+      var l=r.grp||[r],c=l[0];
+      var visited=l.some(function(x){return VN[x.id]}),fee=l.some(function(x){return hasFee(x)});
+      var f1=visited?'#f5b301':kCss(fillVar(c)),f2=null;
+      if(!visited&&r.mixed){f1=kCss('--c-public');f2=kCss('--c-member')}
+      var m=new kakao.maps.Marker({position:new kakao.maps.LatLng(c.pt[0],c.pt[1]),image:kImg(f1,f2,fee,M.sel&&l.some(function(x){return x.id===M.sel})?30:22),title:l.map(function(x){return x.name}).join(' · ')});
+      kakao.maps.event.addListener(m,'click',function(){kPrev(l)});
+      marks.push(m);
+    });
+    if(st)st.textContent='';
+  }else{
+    var isP=layer==='practice',col=isP?'#7b5bb5':'#e0663f',all=PLACES.filter(function(p){return p.kind===layer&&!p.cvs}),ex=all.filter(function(p){return p.pt&&p.pt[0]});
+    ex.forEach(function(p){
+      var m=new kakao.maps.Marker({position:new kakao.maps.LatLng(p.pt[0],p.pt[1]),image:kImg(col,null,false,20),title:p.name});
+      kakao.maps.event.addListener(m,'click',function(){openPlace(p.id)});
+      marks.push(m);
+    });
+    if(st)st.textContent=(isP?'연습장':'식당')+' '+all.length+'곳 중 정확한 위치가 확인된 '+ex.length+'곳을 표시하고 있어요. 나머지는 위치를 확인하는 대로 추가돼요.';
+  }
+  K.cl.addMarkers(marks);kList();
+}
+function kList(){
+  if(!K.map)return;var b=K.map.getBounds(),lt=$('#mlt'),ls=$('#mlist'),cn=$('#mcnt');if(!ls)return;
+  var layer=M.layer||'golf';
+  if(layer!=='golf'){if(lt)lt.textContent='';ls.innerHTML='';if(cn)cn.textContent='';return}
+  var inb=mapAll(mapPoints()).filter(function(c){return b.contain(new kakao.maps.LatLng(c.pt[0],c.pt[1]))});
+  if(cn)cn.textContent='지도 안 '+inb.length+'곳';
+  if(lt)lt.textContent=K.map.getLevel()>=12?'지도를 확대하면 이 지역 골프장 목록이 나와요':'지도 안 골프장 '+inb.length+'곳';
+  ls.innerHTML=K.map.getLevel()>=12?'':inb.slice(0,60).map(card).join('')+(inb.length>60?'<div class="hint">더 확대하면 나머지 골프장도 볼 수 있어요.</div>':'');
+}
 function viewMap(){
   M.sel=null;
   var regs={};ALL.forEach(function(c){if(c.pt)regs[c.region]=(regs[c.region]||0)+1});
@@ -382,12 +465,12 @@ function viewMap(){
   '<div class="msearch"><input id="msq" type="search" placeholder="골프장 이름으로 지도에서 찾기" autocomplete="off" aria-label="지도에서 골프장 찾기"><div class="msr" id="msr" hidden></div></div>'+
   ftoolbar('mfb','<button class="qchip on" data-mr="">전국</button>'+Object.keys(regs).sort(function(a,b){return regs[b]-regs[a]}).map(function(r){return '<button class="qchip" data-mr="'+r+'">'+r+'</button>'}).join(''))+
   '<div class="seg mlay" style="margin:12px 0 4px">'+[['golf','골프장'],['practice','연습장'],['food','식당']].map(function(x){return '<button data-ml="'+x[0]+'" class="'+((M.layer||'golf')===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>'+
-  '<div class="mapwrap"><svg id="svg" viewBox="0 0 '+W+' '+HH+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="대한민국 골프장 지도"><g id="vp"><g id="base"></g><g id="dyn"></g></g></svg>'+
+  '<div class="mapwrap">'+(K.ok?'<div id="kmap" style="width:100%;height:100%" aria-label="대한민국 골프장 지도"></div>':'<svg id="svg" viewBox="0 0 '+W+' '+HH+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="대한민국 골프장 지도"><g id="vp"><g id="base"></g><g id="dyn"></g></g></svg>')+
   '<div class="mapctl"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button><button id="zrs" aria-label="전체 보기" style="font-size:13px">전체</button><button id="zfs" aria-label="지도 크게 보기" style="font-size:16px">⤢</button></div>'+
   '<div class="mcnt" id="mcnt"></div><div class="mscale" id="mscale"><i></i><span></span></div><div class="maptip" id="tip" hidden></div><div class="mprev" id="mprev" hidden></div></div>'+
   '<div class="legend"><span><i style="background:var(--c-public)"></i>대중제</span><span><i style="background:var(--c-member)"></i>회원제</span><span><i style="background:var(--c-par3)"></i>파3</span><span><i style="background:linear-gradient(90deg,var(--c-public) 50%,var(--c-member) 50%)"></i>회원제+대중제 함께</span><span><i style="background:var(--c-unknown)"></i>미확인</span><span><i class="ring"></i>공식 요금 확인</span><span><i style="background:#f5b301"></i>가 본 곳</span><span><i class="cl"></i>묶음(개수)</span></div>'+
   '<div class="mstatus" id="mst"></div>'+
-  '<div class="explain" style="margin-top:10px">지도는 개략 윤곽입니다. 실제 길찾기는 골프장 상세 화면의 구글·카카오·네이버 지도 버튼을 이용하세요.</div>'+
+  (K.ok?'':'<div class="explain" style="margin-top:10px">지도는 개략 윤곽입니다. 실제 길찾기는 골프장 상세 화면의 구글·카카오·네이버 지도 버튼을 이용하세요.</div>')+
   '<div class="rhead"><h2 id="mlt"></h2></div><div class="list" id="mlist"></div></section>';
   M.V={k:1,tx:0,ty:0};M.rg={};
   if(M.layer&&M.layer!=='golf'){var lg0=$('.mapview .legend');if(lg0)lg0.style.display='none'}
@@ -421,6 +504,7 @@ function viewMap(){
     var b=e.target.closest('[data-go-id]');if(!b)return;var c=BY[b.getAttribute('data-go-id')];
     sr.hidden=true;q.value=c.name;selectPin(c.id,true);
   });
+  if(K.ok){kInit();return}
   bindMap();drawBase();drawMap();
 }
 function matchTr(c,tr){var any=false;for(var k in tr){if(tr[k]){any=true;if(c.tr[k])return true}}return !any}
@@ -432,7 +516,7 @@ function mapPoints(){
     for(var i=1;i<l.length;i++){l[i].grp=null;l[i].mixed=false}return r});
 }
 function mapAll(pts){var o=[];pts.forEach(function(c){(c.grp||[c]).forEach(function(x){o.push(x)})});return o}
-function selectPin(id,zoom){
+function selectPin(id,zoom){if(kOn()){kSel(id);return}
   var c=BY[id];if(!c||!c.pt)return;M.sel=id;
   if(zoom){var k=Math.max(M.V.k,8);animTo(k,W/2-k*px(c.pt[1]),HH/2-k*py(c.pt[0]))}else drawMap();
 }
@@ -506,6 +590,7 @@ function drawPlaceLayer(h,k,X0,Y0,X1,Y1,vp,V){
   (function(){var sc=$('#svg').getScreenCTM(),s1=sc?sc.a:1,km=[0.1,0.2,0.5,1,2,5,10,20,50,100,200],t=60/(s1*k)*1.11,u=km[0];km.forEach(function(v){if(v<=t)u=v});var bar=$('#mscale');bar.querySelector('i').style.width=(u/1.11*k*s1)+'px';bar.querySelector('span').textContent=u>=1?u+'km':(u*1000)+'m'})();
 }
 function drawMap(){
+  if(kOn()){kDraw();return}
   var VISM=visN();var HIT=[];var vp=$('#vp'),V=M.V,pts=mapPoints(),k=V.k,h='';
   var X0=-V.tx/k,Y0=-V.ty/k,X1=(W-V.tx)/k,Y1=(HH-V.ty)/k;
   /* 시도 이름(축소 시) / 시군구 이름(확대 시) */
@@ -590,8 +675,8 @@ function animTo(k,tx,ty){
     if(u<1)_an=requestAnimationFrame(st);else _an=0})(t0);
 }
 var _af=0;
-function applyView(){clampView();if(_af)return;_af=requestAnimationFrame(function(){_af=0;drawMap()})}
-function fitTo(pts){
+function applyView(){if(kOn()){kReset();return}clampView();if(_af)return;_af=requestAnimationFrame(function(){_af=0;drawMap()})}
+function fitTo(pts){if(kOn()){kFit(pts);return}
   if(!pts.length){toast('표시할 골프장이 없습니다');return}
   var xs=pts.map(function(p){return px(p[1])}),ys=pts.map(function(p){return py(p[0])});
   var x0=Math.min.apply(0,xs),x1=Math.max.apply(0,xs),y0=Math.min.apply(0,ys),y1=Math.max.apply(0,ys);
