@@ -833,7 +833,7 @@ function viewEvents(){
 (function(){var st=document.createElement('style');st.textContent='.rf label{display:block;margin:8px 0;font-size:13px;color:#4c5f53}.rf input[type=text],.rf input[type=date],.rf input[type=number],.rf textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit}.hsg{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:6px 0}.hsl{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:4px}.hs{width:100%;box-sizing:border-box;padding:8px 0;text-align:center;border:1px solid var(--line);border-radius:8px;font-size:14px}.rph{display:flex;flex-wrap:wrap}.rph img{width:76px;height:76px;object-fit:cover;border-radius:8px;margin:6px 6px 0 0}.stg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.stg div{background:#f3f8f4;border-radius:12px;padding:10px 4px;text-align:center}.stg b{display:block;font-size:20px;color:var(--green)}.stg small{color:var(--muted);font-size:11px}.rdel{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:12px;color:#8a3b33}';document.head.appendChild(st)})();
 var CL={db:null,uid:null},syncT=null,PH=[];
 function slim(){return {fav:S.fav,rate:S.rate,memo:S.memo,del:S.del,rounds:S.rounds.map(function(r){var o=Object.assign({},r);delete o.photos;o.np=(r.photos||[]).length;return o}),u:Date.now()}}
-function syncSoon(){if(!CL.db)return;clearTimeout(syncT);syncT=setTimeout(function(){try{CL.db.doc('data/users/'+CL.uid+'/golfmap').set(slim()).catch(function(){})}catch(e){}},1500)}
+function syncSoon(){clearTimeout(syncT);syncT=setTimeout(function(){if(CL.db){try{CL.db.doc('data/users/'+CL.uid+'/golfmap').set(slim()).catch(function(){})}catch(e){}}auPush()},1500)}
 function nn(v,a,b){v=+v;return v>=a&&v<=b?Math.round(v):0}
 function cleanRound(r,photos){
   if(!r||typeof r.id!=='string'||!BY[r.cid])return null;
@@ -966,6 +966,52 @@ function bindMy(){
     if(!d||d.app!=='golfmap'){toast('TeeupMate 백업 파일이 아니에요');return}var n=mergeIn(d,true);save();toast(n?n+'건을 복원했어요':'새로 추가할 기록이 없어요');render()};fr.readAsText(f)});
 }
 
+/* ---------- 회원 로그인 (Supabase · 새 사이트 전용) ---------- */
+var SB_URL='https://sgbggfzhnwvypfuacijr.supabase.co',SB_KEY='sb_publishable_mHrE9dGkJA49aBuaxs90Tw_zdLsZ_Kz';
+var AU={sb:null,user:null,prof:null,ext:null,on:/(^|\.)teeup-mate\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)};
+var AU_REG=['서울','경기','인천','강원','충북','충남','대전','세종','전북','전남','광주','경북','경남','대구','울산','부산','제주'];
+(function(){if(!AU.on)return;
+  var st=document.createElement('style');st.textContent='.aubtns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.aub{border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 16px;font-weight:700;font-size:14px;cursor:pointer;color:#20372b}.aub.k{background:#fee500;border-color:#fee500;color:#191600}.aub.s{background:var(--green);border-color:var(--green);color:#fff}.aub[disabled]{opacity:.45;cursor:not-allowed}.auform{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.auform label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}.auform input,.auform select{border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:15px;color:#20372b;background:#fff}';document.head.appendChild(st);
+  fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:SB_KEY}}).then(function(r){return r.json()}).then(function(j){AU.ext=(j&&j.external)||{};if(current()==='my')render()}).catch(function(){AU.ext={}});
+  var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+  sc.onload=function(){try{AU.sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
+    AU.sb.auth.onAuthStateChange(function(ev,ses){var u=(ses&&ses.user)||null,was=AU.user&&AU.user.id;AU.user=u;
+      setTimeout(function(){
+        if(/[?&](code|login)=/.test(location.search)){try{history.replaceState(null,'',location.pathname+'#my')}catch(e){}}
+        if(u&&was!==u.id)auLoad();if(!u)AU.prof=null;
+        if(current()==='my')render()},0)})}catch(e){}};
+  document.head.appendChild(sc)})();
+function auLoad(){var sb=AU.sb,id=AU.user.id;
+  sb.from('user_data').select('data').eq('user_id',id).maybeSingle().then(function(r){if(r.error)return;
+    var n=r.data?mergeIn(r.data.data,false):0;
+    if(n){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}toast('계정에 저장된 기록 '+n+'건을 불러왔어요')}
+    auPush();if(current()==='my'||current()==='map')render()});
+  sb.from('profiles').select('nickname,handicap,home_region').eq('id',id).maybeSingle().then(function(r){if(r.error)return;AU.prof=r.data||{};if(current()==='my')render()})}
+function auPush(){if(!AU||!AU.sb||!AU.user)return;try{AU.sb.from('user_data').upsert({user_id:AU.user.id,data:slim(),updated_at:new Date().toISOString()}).then(function(r){if(r&&r.error)console.warn('sync',r.error.message)})}catch(e){}}
+function auProvName(u){var p=(u.app_metadata&&u.app_metadata.provider)||'';return p==='google'?'Google':p==='kakao'?'카카오':p==='naver'?'네이버':'간편'}
+function auHTML(){if(!AU.on)return '';
+  if(!AU.user){var ex=AU.ext||{},g=!!ex.google,k=!!ex.kakao,wait=!AU.sb||!AU.ext;
+    return '<div class="card" id="auc"><h3>로그인</h3><p class="small">로그인하면 즐겨찾기, 평점, 메모, 라운드 기록이 계정에 저장돼 휴대폰과 PC에서 이어 볼 수 있어요. 라운드 사진은 이 기기에만 남아요.</p>'+
+      '<div class="aubtns"><button class="aub g" data-au="google"'+(g?'':' disabled')+'>Google로 계속하기</button><button class="aub k" data-au="kakao"'+(k?'':' disabled')+'>카카오로 계속하기</button></div>'+
+      (wait?'<p class="small">로그인 기능을 불러오는 중이에요.</p>':(!g||!k?'<p class="small">'+(!g&&!k?'간편로그인은 곧 열려요.':(!g?'Google':'카카오')+' 로그인은 곧 열려요.')+' 네이버 로그인도 준비 중이에요.</p>':'<p class="small">네이버 로그인은 준비 중이에요.</p>'))+
+      '<p class="small">계속하면 <a href="javascript:void(0)" data-legal="terms">이용 안내</a>와 <a href="javascript:void(0)" data-legal="privacy">개인정보 처리방침</a>을 확인한 것으로 봐요.</p></div>'}
+  var p=AU.prof||{},m=AU.user.user_metadata||{},nm=p.nickname||m.name||m.full_name||m.nickname||'골퍼';
+  return '<div class="card" id="auc"><h3>'+esc(nm)+'님</h3><p class="small">'+auProvName(AU.user)+' 계정으로 로그인 중이에요. 기록은 계정에 자동으로 저장돼요.</p>'+
+    '<div class="auform"><label>닉네임<input id="aun" maxlength="20" value="'+esc(p.nickname||'')+'" placeholder="'+esc(nm)+'"></label>'+
+    '<label>핸디캡<input id="auh" type="number" inputmode="decimal" step="0.1" min="-10" max="54" value="'+(p.handicap==null?'':esc(String(p.handicap)))+'" placeholder="예: 18"></label>'+
+    '<label>주로 치는 지역<select id="aur"><option value="">선택 안 함</option>'+AU_REG.map(function(r){return '<option'+(p.home_region===r?' selected':'')+'>'+r+'</option>'}).join('')+'</select></label></div>'+
+    '<div class="aubtns"><button class="aub s" id="aus">프로필 저장</button><button class="aub" id="auo">로그아웃</button></div><p class="small" style="margin-top:10px"><a href="javascript:void(0)" id="aud" style="color:var(--muted)">회원 탈퇴</a></p></div>'}
+function bindAu(){var c=$('#auc');if(!c||!AU.sb)return;
+  c.querySelectorAll('[data-au]').forEach(function(b){b.addEventListener('click',function(){if(b.disabled)return;
+    AU.sb.auth.signInWithOAuth({provider:b.getAttribute('data-au'),options:{redirectTo:location.origin+'/?login=1'}}).then(function(r){if(r&&r.error)toast('로그인을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요')})})});
+  var sv=$('#aus');if(sv)sv.addEventListener('click',function(){var n=$('#aun').value.trim().slice(0,20),h=$('#auh').value.trim(),hv=h===''?null:Math.round(parseFloat(h)*10)/10;
+    if(hv!=null&&(isNaN(hv)||hv<-10||hv>54)){toast('핸디캡은 -10에서 54 사이로 적어 주세요');return}
+    var row={id:AU.user.id,nickname:n||null,handicap:hv,home_region:$('#aur').value||null,updated_at:new Date().toISOString()};
+    AU.sb.from('profiles').upsert(row).then(function(r){if(r.error){toast('저장하지 못했어요');return}AU.prof=row;toast('프로필을 저장했어요');render()})});
+  var dl=$('#aud');if(dl)dl.addEventListener('click',function(){if(!confirm('탈퇴하면 계정과 계정에 저장된 기록이 모두 지워지고 되돌릴 수 없어요. 이 기기에 저장된 기록은 남아요. 탈퇴할까요?'))return;
+    AU.sb.rpc('delete_my_account').then(function(r){if(r.error){toast('탈퇴하지 못했어요. 잠시 뒤 다시 시도해 주세요');return}AU.sb.auth.signOut().finally(function(){AU.user=null;AU.prof=null;toast('탈퇴했어요');render()})})});
+  var lo=$('#auo');if(lo)lo.addEventListener('click',function(){AU.sb.auth.signOut().then(function(){toast('로그아웃했어요. 이 기기에 저장된 기록은 그대로 남아요');render()})})}
+
 /* ---------- 마이페이지 ---------- */
 function viewMy(){
   var favs=Object.keys(S.fav).filter(function(k){return S.fav[k]&&BY[k]}).map(function(k){return BY[k]});
@@ -973,13 +1019,13 @@ function viewMy(){
   var memos=Object.keys(S.memo).filter(function(k){return BY[k]&&S.memo[k].length});
   var rec=(S.recent||[]).filter(function(k){return BY[k]});
   var pts=ALL.filter(function(c){return c.pt}).length,fee=ALL.filter(hasFee).length,hm=ALL.filter(function(c){return c.home}).length;
-  main.innerHTML='<section class="page"><div class="eyebrow">내 골프</div><h1>마이페이지</h1><p>즐겨찾기·내 평점·메모·라운딩 기록은 이 기기에 저장되며, 로그인된 환경에서는 계정에도 저장됩니다.</p>'+bkMyHTML()+myGolfHTML()+
+  main.innerHTML='<section class="page"><div class="eyebrow">내 골프</div><h1>마이페이지</h1><p>즐겨찾기·내 평점·메모·라운딩 기록은 이 기기에 저장되며, 로그인하면 계정에도 저장됩니다.</p>'+auHTML()+bkMyHTML()+myGolfHTML()+
   '<div class="card"><h3>즐겨찾기 ('+favs.length+')</h3>'+(favs.length?'<div class="list">'+favs.map(card).join('')+'</div>':'<div class="small">골프장 상세 화면에서 ☆ 버튼을 눌러 저장하세요.</div>')+'</div>'+
   '<div class="card"><h3>내 평점·메모 ('+Math.max(rated.length,memos.length)+')</h3>'+(rated.length||memos.length?'<div class="list">'+Array.from(new Set(rated.concat(memos))).map(function(k){var c=BY[k];return card(c).replace('</small>','</small><small style="color:#b8860b">'+(S.rate[k]?'내 평점 '+'★'.repeat(S.rate[k]):'')+(S.memo[k]&&S.memo[k].length?' · 메모 '+S.memo[k].length+'건':'')+'</small>')}).join('')+'</div>':'<div class="small">아직 남긴 평점이나 메모가 없습니다.</div>')+'</div>'+
   '<div class="card"><h3>최근 본 골프장</h3>'+(rec.length?'<div class="list">'+rec.slice(0,8).map(function(k){return card(BY[k])}).join('')+'</div>':'<div class="small">최근 본 골프장이 여기에 표시됩니다.</div>')+'</div>'+
   '<div class="card"><h3>데이터 현황</h3><div class="small">전체 '+ALL.length+'곳 · 공식 홈페이지 링크 '+hm+'곳 · 지도 위치 확인 '+pts+'곳 · 공식 요금표 확인 '+fee+'곳(포천 우선 조사)</div></div>'+
   '<div class="card"><h3>정보 표기 원칙</h3><div class="small"><span class="tag off">공식 홈페이지</span> 골프장 공식 사이트의 이용요금·공지·이벤트에서 확인한 내용<br><span class="tag ext">외부 후기</span> 블로그·영상·기사 등 외부 글의 요약 (공식 정보가 아님)<br><span class="tag me">내 메모</span> 이 기기에 직접 남긴 메모 (방문 인증 전)<br>실시간 예약 요금은 예약 화면에서만 확인되어 추정하지 않으며, 확인일과 적용 기간이 끝난 요금표·이벤트는 숨깁니다.</div></div></section>';
-  bindMy();bindBk(main);
+  bindMy();bindBk(main);bindAu();
 }
 
 /* ---------- 상세 시트 ---------- */
