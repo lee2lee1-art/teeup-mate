@@ -382,6 +382,8 @@ function fsheet(title,body,cnt,onReset){
 function segHTML(list,cur,attr){return '<div class="seg">'+list.map(function(x){return '<button '+attr+'="'+x[0]+'" class="'+(String(cur)===String(x[0])?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>'}
 
 /* ---------- 카카오 지도 (자체 주소에서만 사용, 실패하면 기존 지도로) ---------- */
+var WEB_URL='https://teeup-mate.vercel.app';
+function webBox(txt,hash){return '<div class="card webbox" style="display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;background:#eef6f0;border-color:#cfe5d6"><span class="small" style="margin:0;color:#21573d">'+txt+'</span><a class="btn" href="'+WEB_URL+'/'+(hash||'')+'" target="_blank" rel="noopener" style="white-space:nowrap;background:var(--green);color:#fff;border-radius:12px;padding:9px 14px;font-weight:700;text-decoration:none">웹사이트에서 열기 ↗</a></div>'}
 var KMAP_KEY='10f976f739a94e02f32716cf4010ffef';
 var K={ok:false,map:null,cl:null,imgs:{}};
 (function(){
@@ -472,7 +474,7 @@ function viewMap(){
   '<div class="msearch"><input id="msq" type="search" placeholder="골프장 이름으로 지도에서 찾기" autocomplete="off" aria-label="지도에서 골프장 찾기"><div class="msr" id="msr" hidden></div></div>'+
   ftoolbar('mfb','<button class="qchip on" data-mr="">전국</button>'+Object.keys(regs).sort(function(a,b){return regs[b]-regs[a]}).map(function(r){return '<button class="qchip" data-mr="'+r+'">'+r+'</button>'}).join(''))+
   '<div class="seg mlay" style="margin:12px 0 4px">'+[['golf','골프장'],['practice','연습장'],['food','식당']].map(function(x){return '<button data-ml="'+x[0]+'" class="'+((M.layer||'golf')===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>'+
-  '<div class="mapwrap">'+(K.ok?'<div id="kmap" style="width:100%;height:100%" aria-label="대한민국 골프장 지도"></div>':'<svg id="svg" viewBox="0 0 '+W+' '+HH+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="대한민국 골프장 지도"><g id="vp"><g id="base"></g><g id="dyn"></g></g></svg>')+
+  (!K.ok&&!/(^|\.)teeup-mate\.vercel\.app$/.test(location.hostname)?webBox('여기서는 간단한 지도로 보여요. 카카오 지도로 크게 보려면 웹사이트에서 열어 주세요.','#map'):'')+'<div class="mapwrap">'+(K.ok?'<div id="kmap" style="width:100%;height:100%" aria-label="대한민국 골프장 지도"></div>':'<svg id="svg" viewBox="0 0 '+W+' '+HH+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="대한민국 골프장 지도"><g id="vp"><g id="base"></g><g id="dyn"></g></g></svg>')+
   '<div class="mapctl"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button><button id="zrs" aria-label="전체 보기" style="font-size:13px">전체</button><button id="zfs" aria-label="지도 크게 보기" style="font-size:16px">⤢</button></div>'+
   '<div class="mcnt" id="mcnt"></div><div class="mscale" id="mscale"><i></i><span></span></div><div class="maptip" id="tip" hidden></div><div class="mprev" id="mprev" hidden></div></div>'+
   '<div class="legend"><span><i style="background:var(--c-public)"></i>대중제</span><span><i style="background:var(--c-member)"></i>회원제</span><span><i style="background:var(--c-par3)"></i>파3</span><span><i style="background:linear-gradient(90deg,var(--c-public) 50%,var(--c-member) 50%)"></i>회원제+대중제 함께</span><span><i style="background:var(--c-unknown)"></i>미확인</span><span><i class="ring"></i>공식 요금 확인</span><span><i style="background:#f5b301"></i>가 본 곳</span><span><i class="cl"></i>묶음(개수)</span></div>'+
@@ -989,7 +991,7 @@ function auLoad(){var sb=AU.sb,id=AU.user.id;
   sb.from('profiles').select('nickname,handicap,home_region').eq('id',id).maybeSingle().then(function(r){if(r.error)return;AU.prof=r.data||{};if(current()==='my')render()})}
 function auPush(){if(!AU||!AU.sb||!AU.user)return;try{AU.sb.from('user_data').upsert({user_id:AU.user.id,data:slim(),updated_at:new Date().toISOString()}).then(function(r){if(r&&r.error)console.warn('sync',r.error.message)})}catch(e){}}
 function auProvName(u){var p=(u.app_metadata&&u.app_metadata.provider)||'';return p==='google'?'Google':p==='kakao'?'카카오':p==='naver'?'네이버':'간편'}
-function auHTML(){if(!AU.on)return '';
+function auHTML(){if(!AU.on)return webBox('구글·카카오 로그인과 기기 간 기록 동기화는 웹사이트에서 쓸 수 있어요.','#my');
   if(!AU.user){var ex=AU.ext||{},g=!!ex.google,k=!!ex.kakao,wait=!AU.sb||!AU.ext;
     return '<div class="card" id="auc"><h3>로그인</h3><p class="small">로그인하면 즐겨찾기, 평점, 메모, 라운드 기록이 계정에 저장돼 휴대폰과 PC에서 이어 볼 수 있어요. 라운드 사진은 이 기기에만 남아요.</p>'+
       '<div class="aubtns"><button class="aub g" data-au="google"'+(g?'':' disabled')+'>Google로 계속하기</button><button class="aub k" data-au="kakao"'+(k?'':' disabled')+'>카카오로 계속하기</button></div>'+
