@@ -29,12 +29,12 @@ module.exports = async (req, res) => {
   const key = process.env.DATA_GO_KR_KEY;
   const name = String((req.query || {}).name || '').trim();
   const addr = String((req.query || {}).addr || '').replace(/\s+/g, '');
-  if (!key) return res.status(200).send(JSON.stringify({ not_ready: true, why: '인증키 미설정' }));
+  if (!key) { res.setHeader('Cache-Control', 'no-store'); return res.status(200).send(JSON.stringify({ not_ready: true, why: '인증키 미설정' })); }
   if (!name) return res.status(400).send(JSON.stringify({ error: 'name 이 필요해요' }));
   try {
     let q = core(name) || name;
     let out = await query(key, q);
-    if (out.error) return res.status(502).send(JSON.stringify(out));
+    if (out.error) { res.setHeader('Cache-Control', 'no-store'); return res.status(502).send(JSON.stringify(out)); }
     let items = out.items.map(x => ({
       name: x.BPLC_NM, road: x.ROAD_NM_ADDR || '', lot: x.LOTNO_ADDR || '',
       status: x.SALS_STTS_NM || '', detail: x.DTL_SALS_STTS_NM || '',
