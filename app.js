@@ -9,7 +9,7 @@ var pad=function(n){return String(n).padStart(2,'0')};
 var _d=new Date();
 var TODAY=_d.getFullYear()+'-'+pad(_d.getMonth()+1)+'-'+pad(_d.getDate());
 var main=$('#main');
-(function(){var st=document.createElement('style');st.textContent='.hintro{margin:6px 0 12px;font-size:13.5px;line-height:1.55;color:#4b5f52}.ctl{display:block;color:#1b6b3a;font-size:12px;font-weight:600;margin-top:2px}.sortpill select{border:0;background:transparent;font:inherit;color:inherit;padding:0 2px;max-width:150px}.hgrid.slim{display:flex;gap:4px;overflow-x:auto;padding:10px 12px;margin-top:6px;row-gap:0;scrollbar-width:none}.hgrid.slim::-webkit-scrollbar{display:none}.hgrid.slim .htile{flex:0 0 auto;flex-direction:row;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 5px;min-height:0;font-size:13px}.hgrid.slim .htile span{width:28px;height:28px;border-radius:50%}.hgrid.slim .htile span svg{width:16px;height:16px}@media(min-width:820px){.hgrid.slim{justify-content:center}}.pkmini{margin:2px 0 10px}.pkmh{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.pkmh b{font-size:14px}.pkmh small{color:var(--muted);font-size:11px}.pkrow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.pkrow::-webkit-scrollbar{display:none}.pkchip{flex:0 0 auto;max-width:220px;text-align:left;border:1px solid var(--line);background:#f6faf7;border-radius:12px;padding:8px 11px;cursor:pointer;color:#17241c}.pkchip strong{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pkchip small{font-size:11px;color:var(--muted);white-space:nowrap}.pkchip small b{color:#1d5a3a}.plan-cta{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid #d9e8de;background:#f2f8f4;border-radius:14px;padding:12px 14px;margin:0 0 14px;cursor:pointer;color:#17241c;font-size:14px}.plan-cta span:nth-child(2){flex:1;display:flex;flex-direction:column}.plan-cta small{color:var(--muted);font-size:12px}.planner h3{margin-bottom:6px}.pl-step{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin:16px 0 8px}.pl-step span{width:22px;height:22px;border-radius:50%;background:#1d5a3a;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}.pl-step small{font-weight:500;color:var(--muted)}.pl-search{margin:0}.pl-sug{display:flex;flex-direction:column;gap:4px;margin-top:6px}.pl-sug button{display:flex;justify-content:space-between;gap:8px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;text-align:left;cursor:pointer;color:#17241c}.pl-sug small{color:var(--muted)}.pl-quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.pl-quick small{width:100%;color:var(--muted)}.pl-pick{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f2f8f4;border-radius:12px;padding:10px 12px}.pl-pick small{display:block;color:var(--muted);font-size:12px}.pl-lnk{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}.pl-row{display:flex;gap:8px;flex-wrap:wrap}.pl-row input[type=date],.pl-in{border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:15px;background:#fff;color:#20372b;box-sizing:border-box}.pl-row input[type=date]{flex:1;min-width:150px}.pl-in{width:100%;margin-top:8px}.pl-seg{margin:0}.pl-day,.pl-food{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.pl-day button,.pl-food button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:#20372b}.pl-day button.on,.pl-food button.on{background:#1d5a3a;border-color:#1d5a3a;color:#fff}.pl-day small{color:var(--muted);font-size:12px}.pl-res{background:#eef6f0;border-radius:14px;padding:12px 14px;margin-top:12px}.pl-res small{color:#4a6352;font-size:12px}.pl-res .pl-big{font-size:26px;font-weight:800;color:#163f29;margin:2px 0}.pl-more{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.pl-more summary{cursor:pointer;font-size:14px;color:#21573d;font-weight:600}.pl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}@media(min-width:620px){.pl-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}.pl-grid label,.pl-wide{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:600}.pl-wide{margin:4px 0 8px}.pl-grid input,.pl-grid select,.pl-wide select{border:1px solid var(--line);border-radius:10px;padding:8px 9px;font-size:15px;color:#20372b;background:#fff;min-width:0;width:100%;box-sizing:border-box}.pl-sum{background:#eef6f0;border-radius:12px;padding:10px 12px;margin:6px 0}.pl-big{font-size:15px;color:#1d3b2a}.pl-big b{font-size:20px}.pl-btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}.pl-btns .aub{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;font-weight:700;font-size:14px;cursor:pointer;color:#20372b}.pl-btns .aub.s{background:#fee500;border-color:#fee500;color:#191600}';document.head.appendChild(st)})();
+(function(){var st=document.createElement('style');st.textContent='.hintro{margin:6px 0 12px;font-size:13.5px;line-height:1.55;color:#4b5f52}.ctl{display:block;color:#1b6b3a;font-size:12px;font-weight:600;margin-top:2px}.sortpill select{border:0;background:transparent;font:inherit;color:inherit;padding:0 2px;max-width:150px}.hgrid.slim{display:flex;gap:4px;overflow-x:auto;padding:10px 12px;margin-top:6px;row-gap:0;scrollbar-width:none}.hgrid.slim::-webkit-scrollbar{display:none}.hgrid.slim .htile{flex:0 0 auto;flex-direction:row;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 5px;min-height:0;font-size:13px}.hgrid.slim .htile span{width:28px;height:28px;border-radius:50%}.hgrid.slim .htile span svg{width:16px;height:16px}@media(min-width:820px){.hgrid.slim{justify-content:center}}.pkmini{margin:2px 0 10px}.pkmh{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.pkmh b{font-size:14px}.pkmh small{color:var(--muted);font-size:11px}.pkrow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.pkrow::-webkit-scrollbar{display:none}.pkchip{flex:0 0 auto;max-width:220px;text-align:left;border:1px solid var(--line);background:#f6faf7;border-radius:12px;padding:8px 11px;cursor:pointer;color:#17241c}.pkchip strong{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pkchip small{font-size:11px;color:var(--muted);white-space:nowrap}.pkchip small b{color:#1d5a3a}.plan-cta{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid #d9e8de;background:#f2f8f4;border-radius:14px;padding:12px 14px;margin:0 0 14px;cursor:pointer;color:#17241c;font-size:14px}.plan-cta span:nth-child(2){flex:1;display:flex;flex-direction:column}.plan-cta small{color:var(--muted);font-size:12px}.planner h3{margin-bottom:6px}.pl-step{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin:16px 0 8px}.pl-step span{width:22px;height:22px;border-radius:50%;background:#1d5a3a;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}.pl-step small{font-weight:500;color:var(--muted)}.pl-search{margin:0}.pl-sug{display:flex;flex-direction:column;gap:4px;margin-top:6px}.pl-sug button{display:flex;justify-content:space-between;gap:8px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;text-align:left;cursor:pointer;color:#17241c}.pl-sug small{color:var(--muted)}.pl-quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.pl-quick small{width:100%;color:var(--muted)}.pl-pick{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f2f8f4;border-radius:12px;padding:10px 12px}.pl-pick small{display:block;color:var(--muted);font-size:12px}.pl-lnk{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}.pl-row{display:flex;gap:8px;flex-wrap:wrap}.pl-row input[type=date],.pl-in{border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:15px;background:#fff;color:#20372b;box-sizing:border-box}.pl-row input[type=date]{flex:1;min-width:150px}.pl-in{width:100%;margin-top:8px}.pl-seg{margin:0}.pl-day,.pl-food{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.pl-day button,.pl-food button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:#20372b}.pl-day button.on,.pl-food button.on{background:#1d5a3a;border-color:#1d5a3a;color:#fff}.pl-day small{color:var(--muted);font-size:12px}.pl-res{background:#eef6f0;border-radius:14px;padding:12px 14px;margin-top:12px}.pl-res small{color:#4a6352;font-size:12px}.pl-res .pl-big{font-size:26px;font-weight:800;color:#163f29;margin:2px 0}.pl-more{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.pl-more summary{cursor:pointer;font-size:14px;color:#21573d;font-weight:600}.dpl{font-size:13px;color:var(--muted);margin:14px 0 6px;font-weight:600}.dpc{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:#20372b;margin:0 5px 6px 0}.dpc.on{background:#1d5a3a;border-color:#1d5a3a;color:#fff}.dpo{display:flex;flex-wrap:wrap;align-items:center}.dpsel.on{background:#1d5a3a;color:#fff;border-color:#1d5a3a}.dpsel{border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:13px;background:#fff;margin:0 0 6px}.dpsub{border-left:2px solid #d9e8de;padding-left:10px;margin-top:2px}.dpsub small{color:var(--muted)}.dpgo{width:100%;margin-top:16px;border:0;border-radius:12px;background:#1d5a3a;color:#fff;font-weight:700;font-size:15px;padding:13px;cursor:pointer}.dpres{margin-top:16px;border:2px solid #1d5a3a;border-radius:14px;padding:12px 14px}.dph{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.dph b{display:block;font-size:16px;margin-top:4px}.dph small{display:block;color:var(--muted);font-size:12px}.dptag{font-size:11px;background:#e7f1ea;color:#1d5a3a;border-radius:6px;padding:2px 7px}.dpcost{text-align:right;flex:0 0 auto}.dpcost b{font-size:19px}.dpcost .w{color:#b7791f}.dptl{margin:6px 0 4px}.dpt{display:grid;grid-template-columns:46px 12px minmax(0,1fr);gap:0 8px;position:relative;padding-bottom:12px}.dpt:not(:last-child):after{content:"";position:absolute;left:59px;top:14px;bottom:0;width:1px;background:#d6dfd9}.dpt-t{font-size:13px;color:var(--muted);padding-top:1px}.dpt-d{width:10px;height:10px;border-radius:50%;border:1.5px solid;margin-top:5px;box-sizing:border-box}.dpt-b{font-size:14px}.dpt-b small{display:block;color:var(--muted);font-size:12px}.dpt-b.w{color:#a3660f}.dpt-b.w small{color:#a3660f}.dpt-b.b{font-weight:700}.dpalt{margin-top:12px}.dpalt>small{color:var(--muted)}.dpalt button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;margin-top:6px;cursor:pointer;color:#17241c;font-size:13px}.dpalt button small{display:block;color:var(--muted);font-size:12px}.pl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}@media(min-width:620px){.pl-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}.pl-grid label,.pl-wide{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:600}.pl-wide{margin:4px 0 8px}.pl-grid input,.pl-grid select,.pl-wide select{border:1px solid var(--line);border-radius:10px;padding:8px 9px;font-size:15px;color:#20372b;background:#fff;min-width:0;width:100%;box-sizing:border-box}.pl-sum{background:#eef6f0;border-radius:12px;padding:10px 12px;margin:6px 0}.pl-big{font-size:15px;color:#1d3b2a}.pl-big b{font-size:20px}.pl-btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}.pl-btns .aub{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;font-weight:700;font-size:14px;cursor:pointer;color:#20372b}.pl-btns .aub.s{background:#fee500;border-color:#fee500;color:#191600}';document.head.appendChild(st)})();
 (function(){var st=document.createElement('style');st.textContent=':root{--c-mil:#8a6d1f}.tt{display:block;color:#1b6b3a;font-weight:700;font-size:12px;margin-top:3px}.sun{font-size:12px;color:var(--muted)}.cmp td,.cmp th{vertical-align:top}.cmp td.l{text-align:left;font-size:12px;min-width:150px}.cmp th small{font-weight:400;color:var(--muted);font-size:11px}.cmp td b{font-size:14px;display:block;white-space:nowrap}.rb{display:block;position:relative;height:6px;border-radius:3px;background:#e9f0ea;margin-top:6px;min-width:90px}.rb i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--green2)}.cmp th a{color:var(--green);text-decoration:underline}';document.head.appendChild(st)})();
 
 /* ---------- 저장소 (이 기기 전용, 실패해도 동작) ---------- */
@@ -1045,14 +1045,14 @@ function viewMy(){
   var memos=Object.keys(S.memo).filter(function(k){return BY[k]&&S.memo[k].length});
   var rec=(S.recent||[]).filter(function(k){return BY[k]});
   var pts=ALL.filter(function(c){return c.pt}).length,fee=ALL.filter(hasFee).length,hm=ALL.filter(function(c){return c.home}).length;
-  main.innerHTML='<section class="page"><div class="eyebrow">내 골프</div><h1>마이페이지</h1><p>즐겨찾기·내 평점·메모·라운딩 기록은 이 기기에 저장되며, 로그인하면 계정에도 저장됩니다.</p>'+auHTML()+planCard()+bkMyHTML()+myGolfHTML()+
+  main.innerHTML='<section class="page"><div class="eyebrow">내 골프</div><h1>마이페이지</h1><p>즐겨찾기·내 평점·메모·라운딩 기록은 이 기기에 저장되며, 로그인하면 계정에도 저장됩니다.</p>'+auHTML()+dpCard()+planCard()+bkMyHTML()+myGolfHTML()+
   '<div class="card"><h3>즐겨찾기 ('+favs.length+')</h3>'+(favs.length?'<div class="list">'+favs.map(card).join('')+'</div>':'<div class="small">골프장 상세 화면에서 ☆ 버튼을 눌러 저장하세요.</div>')+'</div>'+
   '<div class="card"><h3>내 평점·메모 ('+Math.max(rated.length,memos.length)+')</h3>'+(rated.length||memos.length?'<div class="list">'+Array.from(new Set(rated.concat(memos))).map(function(k){var c=BY[k];return card(c).replace('</small>','</small><small style="color:#b8860b">'+(S.rate[k]?'내 평점 '+'★'.repeat(S.rate[k]):'')+(S.memo[k]&&S.memo[k].length?' · 메모 '+S.memo[k].length+'건':'')+'</small>')}).join('')+'</div>':'<div class="small">아직 남긴 평점이나 메모가 없습니다.</div>')+'</div>'+
   '<div class="card"><h3>최근 본 골프장</h3>'+(rec.length?'<div class="list">'+rec.slice(0,8).map(function(k){return card(BY[k])}).join('')+'</div>':'<div class="small">최근 본 골프장이 여기에 표시됩니다.</div>')+'</div>'+
   '<div class="card"><h3>데이터 현황</h3><div class="small">전체 '+ALL.length+'곳 · 공식 홈페이지 링크 '+hm+'곳 · 지도 위치 확인 '+pts+'곳 · 공식 요금표 확인 '+fee+'곳(포천 우선 조사)</div></div>'+
   '<div class="card"><h3>정보 표기 원칙</h3><div class="small"><span class="tag off">공식 홈페이지</span> 골프장 공식 사이트의 이용요금·공지·이벤트에서 확인한 내용<br><span class="tag ext">외부 후기</span> 블로그·영상·기사 등 외부 글의 요약 (공식 정보가 아님)<br><span class="tag me">내 메모</span> 이 기기에 직접 남긴 메모 (방문 인증 전)<br>실시간 예약 요금은 예약 화면에서만 확인되어 추정하지 않으며, 확인일과 적용 기간이 끝난 요금표·이벤트는 숨깁니다.</div></div></section>';
   bindMy();bindBk(main);bindAu();
-  if(S.plan&&S.plan.cid)planFill(S.plan);planRender();
+  if(S.plan&&S.plan.cid)planFill(S.plan);planRender();dpRender();
   if(S.planJump){delete S.planJump;var pe=$('#planner');if(pe)setTimeout(function(){pe.scrollIntoView({behavior:'smooth',block:'start'})},60)}
 }
 
@@ -1288,6 +1288,130 @@ function planBind(){
   on('#pl_share','click',function(){var t=planText(p);if(navigator.share)navigator.share({title:BY[p.cid].name+' 라운딩',text:t}).catch(function(){});else copy(t)});
   on('#pl_reset','click',function(){S.plan={};rer()});
 }
+
+/* ---------- 하루 골프 플랜 ---------- */
+var DP_SLOT=[['auto','알아서'],['dawn','새벽'],['am','오전'],['pm','오후'],['night','야간']];
+var DP_TEE={dawn:'06:30',am:'09:00',pm:'12:30',night:'18:00'};
+var DP_BUD=[['0-100000','10만 이하'],['100000-150000','10~15만'],['150000-200000','15~20만'],['200000-250000','20~25만'],['250000-300000','25~30만'],['300000-400000','30~40만'],['400000-9999999','40만 이상'],['any','상관없음']];
+var DP_TL=[[60,'1시간 안'],[90,'1시간 반'],[120,'2시간']];
+var DP_MENU=[['any','상관없음'],['한식','한식'],['고기·구이','고기'],['국밥·탕','국밥·해장'],['해산물·회','회·해산물'],['면·분식','면·분식'],['중식','중식'],['일식','일식'],['양식','양식']];
+function dpState(){var d=S.dplan||{};d.slot=d.slot||'auto';d.basis=d.basis||'gf';d.bud=d.bud||'any';d.tl=d.tl||90;d.prac=d.prac||'auto';d.bf=d.bf||'auto';d.meal=d.meal||'rec';d.menu=d.menu||'any';d.n=d.n||4;S.dplan=d;return d}
+function tmin(t){var a=t.split(':');return +a[0]*60+ +a[1]}
+function tstr(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),r=m%60;return (h<10?'0':'')+h+':'+(r<10?'0':'')+r}
+function legMin(a,b){if(!a||!b)return 15;var km=hav(a,b)*1.4;return Math.max(5,Math.round(km/35*60/5)*5)}
+function closedOn(c,date){if((window.CLOSED||{})[c.id])return true;try{return activeNotices(c).some(function(e){return e.closure==='closed'&&(!e.from||e.from<=date)&&(!e.to||e.to>=date)})}catch(x){return false}}
+function openAt(p){var x=fx(p);if(x.open)return tmin(x.open);if(p.hours){var m=p.hours.match(/(\d{1,2}):(\d{2})\s*~/);if(m)return +m[1]*60+ +m[2]}return null}
+function dpWe(date){var d=new Date(date+'T00:00:00').getDay();return d===0||d===6}
+function dpCands(d){
+  var we=dpWe(d.date),k=we?'we':'wd',lo=0,hi=1e9;if(d.bud!=='any'){var b=d.bud.split('-');lo=+b[0];hi=+b[1]}
+  var out=[];ALL.forEach(function(c){
+    if(!(c.holes>=18)||!c.pt)return;var pk=cmpPick(c.id),it=pk&&pk.it;if(!it||!it[k])return;
+    var t=travel(c);if(!t||t.sea||t.min>d.tl)return;if(closedOn(c,d.date))return;
+    if(d.nc&&!(window.NOCADDIE||{})[c.id])return;
+    var dd=pk.d||{},gf=it[k][0],cart=feeNum(dd.cart),cad=(window.NOCADDIE||{})[c.id]?0:feeNum(dd.caddie),N=d.n;
+    var tot=gf+((cart||0)+(cad||0))/N,v=d.basis==='tot'?tot:gf;if(v<lo||v>hi)return;
+    var pr=((window.PRACNEAR||{})[c.id]||[]).filter(function(x){return PBY[x[0]]&&x[1]<=6});
+    var fd=((window.FOODNEAR||{})[c.id]||[]).map(function(x){return PBY[x[0]]?{p:PBY[x[0]],d:x[1]}:null}).filter(Boolean);
+    var two=d.n===2?(PL[c.id]&&PL[c.id].two==='ok'):true;
+    out.push({c:c,t:t,gf:gf,cart:cart,cad:cad,tot:tot,unk:cart==null||cad==null,pr:pr,fd:fd,two:two});
+  });
+  out.sort(function(a,b){
+    var pa=(d.prac==='yes'&&!a.pr.length?1:0)-(d.prac==='yes'&&!b.pr.length?1:0);if(pa)return pa;
+    var ta=(a.two?0:1)-(b.two?0:1);if(ta)return ta;
+    var ma=(d.meal==='rec'&&!a.fd.length?1:0)-(d.meal==='rec'&&!b.fd.length?1:0);if(ma)return ma;
+    return (a.tot+a.t.min*1000)-(b.tot+b.t.min*1000)});
+  return out.slice(0,3);
+}
+function dpBuild(d,x){
+  var c=x.c,slot=d.slot==='auto'?'am':d.slot,tee=tmin(DP_TEE[slot]),steps=[],warn=[];
+  var org=orgPt(),orgName=S.origin==='me'?'현재 위치':S.origin;
+  var checkin=tee-40,cur=checkin,first=c;
+  var usePr=d.prac==='yes'||(d.prac==='auto'&&x.pr.length&&slot!=='dawn');
+  var pr=usePr&&x.pr.length?PBY[x.pr[0][0]]:null;
+  if(pr){var l=legMin(pr.pt||c.pt,c.pt);cur=checkin-l-40;steps.unshift({t:cur,k:'prac',title:pr.name+' · 40분',sub:'골프장에서 '+x.pr[0][1]+'km · 인허가 영업 중 확인',id:pr.id});first=pr}
+  else if(d.prac==='yes')warn.push({t:null,k:'warn',title:'근처에 확인된 연습장이 없어요',sub:'인허가가 확인된 연습장이 모이면 자동으로 채워져요'});
+  var useBf=d.bf==='yes'||(d.bf==='auto'&&(slot==='dawn'||slot==='am'));
+  if(useBf){var need=cur-45-10,bf=x.fd.filter(function(o){var oa=openAt(o.p);return oa!=null&&oa<=need&&foodCat(o.p)!=='편의점'&&foodCat(o.p)!=='카페·디저트'})[0];
+    if(bf){steps.unshift({t:cur-10-40,k:'bf',title:'아침 · '+bf.p.name,sub:foodCat(bf.p)+' · 골프장에서 '+bf.d+'km · '+(fx(bf.p).open?'영업 '+fx(bf.p).open+'부터':(bf.p.hours||'')),id:bf.p.id});cur=cur-10-40;first=bf.p}
+    else if(d.bf==='yes')steps.unshift({t:null,k:'warn',title:'아침: 영업시간이 확인된 근처 식당이 없어요',sub:'정보가 모이면 자동으로 채워져요 · 지금은 건너뛰기'})}
+  var go=x.t.min;steps.unshift({t:cur-go,k:'start',title:orgName+' 출발',sub:'차로 약 '+hm(go)+(org?'':' (출발지를 정하면 더 정확해요)')});
+  steps.push({t:checkin,k:'in',title:'골프장 도착 · 체크인',sub:'티오프 40분 전'});
+  steps.push({t:tee,k:'tee',title:'티오프 (예시 시간)',sub:'18홀 약 4시간 30분 · 실제 티타임은 예약 화면에서'+(slot==='night'?' · 야간 운영 여부는 골프장에 확인':'')});
+  var end=tee+270,after=end+20,home;
+  if(d.meal==='rec'){var L=x.fd.filter(function(o){var fc=foodCat(o.p);if(/편의점|카페|치킨/.test(fc))return false;return d.menu==='any'||fc===d.menu});
+    var f=L[0];if(f){steps.push({t:after,k:'meal',title:'뒤풀이 · '+f.p.name,sub:foodCat(f.p)+' · 골프장에서 '+f.d+'km'+(L.length>1?' · 다른 후보 '+(L.length-1)+'곳':''),id:f.p.id,alts:L.slice(1,6).map(function(o){return o.p.id})});home=after+70+go;x.food={mode:'pick',id:f.p.id}}
+    else{steps.push({t:after,k:'warn',title:'뒤풀이: '+(d.menu==='any'?'근처 식당 정보 수집 중':'근처에 '+d.menu+' 식당이 아직 없어요'),sub:'결과에서 직접 입력하거나 미정으로 둘 수 있어요'});home=after+go;x.food={mode:'tbd'}}}
+  else if(d.meal==='mine'){steps.push({t:after,k:'mealpick',title:'뒤풀이 식당 고르기',sub:''});home=after+70+go;x.food=x.food||{mode:'tbd'}}
+  else home=end+20+go;
+  steps.push({t:home,k:'end',title:orgName+' 도착 예상',sub:''});
+  return {steps:steps.concat(warn),tee:tee}
+}
+function dpHTML(){
+  var d=dpState(),orgTxt=S.origin==='me'?'현재 위치':(S.origin||'');
+  function ch(attr,list,cur){return list.map(function(o){return '<button class="dpc'+(String(cur)===String(o[0])?' on':'')+'" data-'+attr+'="'+o[0]+'">'+o[1]+'</button>'}).join('')}
+  var h='<h3>🗓 하루 골프 플랜</h3><p class="small" style="margin-top:-4px">날짜만 고르면 돼요. 나머지는 손대지 않으면 알아서 짜 드려요.</p>'+
+   '<div class="dpl">라운딩 날짜 <b style="color:#c0392b">*</b></div><input type="date" id="dp_date" class="pl-in" style="margin:0" min="'+TODAY+'" value="'+esc(d.date||'')+'">'+
+   '<div class="dpl">출발 위치</div><div class="dpo"><button class="dpc'+(S.origin==='me'&&MYPOS?' on':'')+'" id="dp_me">📍 '+(S.origin==='me'&&MYPOS?'현재 위치':'현재 위치 쓰기')+'</button><select id="dp_city" class="dpsel'+(d.city&&S.origin!=='me'?' on':'')+'"><option value="">또는 도시로 고르기</option>'+ORG.map(function(o){return '<option'+(d.city&&S.origin===o[0]?' selected':'')+'>'+o[0]+'</option>'}).join('')+'</select></div><p class="small" style="margin:0">하루 짜기를 누르면 위치 사용 동의를 먼저 물어봐요. 원하지 않으면 도시로 골라도 돼요.</p>'+
+   '<div class="dpl">이동 시간</div>'+ch('dptl',DP_TL,d.tl)+
+   '<div class="dpl">티 시간대</div>'+ch('dpslot',DP_SLOT,d.slot)+
+   '<div class="dpl">1인 예산</div><div style="margin-bottom:4px">'+ch('dpbasis',[['gf','그린피만'],['tot','카트·캐디 포함 총액']],d.basis)+'</div>'+ch('dpbud',DP_BUD,d.bud)+
+   '<div class="dpl">라운딩 전 연습장</div>'+ch('dpprac',[['auto','알아서'],['yes','들를래'],['no','안 들러']],d.prac)+
+   '<div class="dpl">아침</div>'+ch('dpbf',[['auto','알아서'],['yes','먹고 갈래'],['no','안 먹어']],d.bf)+
+   '<div class="dpl">뒤풀이 식당</div>'+ch('dpmeal',[['rec','추천해줘'],['mine','내가 고를게'],['no','안 먹어']],d.meal)+
+   (d.meal==='rec'?'<div class="dpsub"><small>메뉴 (안 골라도 돼요)</small><br>'+ch('dpmenu',DP_MENU,d.menu)+'</div>':'')+
+   '<div class="dpl">함께 치는 사람</div>'+ch('dpn',[[2,'2명'],[3,'3명'],[4,'4명']],d.n)+'<button class="dpc'+(d.nc?' on':'')+'" data-dpnc="1">노캐디만</button>'+
+   '<button class="dpgo" id="dp_go">이 조건으로 하루 짜기</button><div id="dp_err" class="small" style="color:#c0392b" aria-live="polite"></div><div id="dp_out"></div>';
+  return h;
+}
+function dpCard(){return '<div class="card planner" id="dplan"></div>'}
+function dpRender(){var el=$('#dplan');if(!el)return;el.innerHTML=dpHTML();dpBind();if(S.dplan&&S.dplan.shown&&S.dplan.date)dpRun(true)}
+function dpBind(){
+  var el=$('#dplan'),d=dpState();function on(sel,fn){$$(sel,el).forEach(function(b){b.addEventListener('click',function(){fn(b)})})}
+  function set(k,v){d[k]=v;d.shown=false;save();dpRender()}
+  $('#dp_date',el).addEventListener('change',function(e){d.date=e.target.value;d.shown=false;save();$('#dp_err',el).textContent=''});
+  on('[data-dptl]',function(b){set('tl',+b.getAttribute('data-dptl'))});
+  on('[data-dpslot]',function(b){set('slot',b.getAttribute('data-dpslot'))});
+  on('[data-dpbasis]',function(b){set('basis',b.getAttribute('data-dpbasis'))});
+  on('[data-dpbud]',function(b){set('bud',b.getAttribute('data-dpbud'))});
+  on('[data-dpprac]',function(b){set('prac',b.getAttribute('data-dpprac'))});
+  on('[data-dpbf]',function(b){set('bf',b.getAttribute('data-dpbf'))});
+  on('[data-dpmeal]',function(b){set('meal',b.getAttribute('data-dpmeal'))});
+  on('[data-dpmenu]',function(b){set('menu',b.getAttribute('data-dpmenu'))});
+  on('[data-dpn]',function(b){set('n',+b.getAttribute('data-dpn'))});
+  on('[data-dpnc]',function(){set('nc',!d.nc)});
+  on('#dp_me',function(){askLoc(function(){d.city=false;save();dpRender()})});
+  $('#dp_city',el).addEventListener('change',function(e){if(e.target.value){S.origin=e.target.value;d.city=true;save();dpRender()}});
+  on('#dp_go',function(){if(!d.date){$('#dp_err',el).textContent='라운딩 날짜를 먼저 골라 주세요';return}d.pick=0;if(!(S.origin==='me'&&MYPOS)&&!d.city){askLoc(function(){d.city=false;d.shown=true;save();dpRender()});return}if(!orgPt()){$('#dp_err',el).textContent='출발 위치를 정해 주세요 (현재 위치 또는 도시)';return}d.shown=true;save();dpRun()});
+}
+function dpRun(quiet){
+  var el=$('#dplan'),d=dpState(),out=$('#dp_out',el),L=dpCands(d);
+  if(!L.length){out.innerHTML='<div class="dpres"><b>조건에 맞는 골프장을 못 찾았어요.</b><p class="small">예산을 넓히거나 이동 시간을 늘려 보세요. 공식 그린피가 확인된 골프장만 추천해요.</p></div>';return}
+  var i=Math.min(d.pick||0,L.length-1),x=L[i],c=x.c,pl=dpBuild(d,x),wk=['일','월','화','수','목','금','토'],dt=d.date;
+  var col={start:'#8a8a8a',bf:'#d39b2a',prac:'#7F77DD',in:'#1D9E75',tee:'#0F6E56',meal:'#D85A30',mealpick:'#D85A30',end:'#8a8a8a',warn:'#c58a1b'};
+  var rows=pl.steps.map(function(s){return '<div class="dpt"><span class="dpt-t">'+(s.t==null?'':tstr(s.t))+'</span><span class="dpt-d" style="background:'+(s.k==='warn'?'transparent':col[s.k])+';border-color:'+col[s.k]+'"></span><span class="dpt-b'+(s.k==='warn'?' w':'')+(s.k==='tee'?' b':'')+'">'+esc(s.title)+(s.sub?'<small>'+esc(s.sub)+'</small>':'')+
+    (s.k==='mealpick'?dpFoodPick(x):'')+'</span></div>'}).join('');
+  var we=dpWe(dt),cost=x.gf+((x.cart||0)+(x.cad||0))/d.n;
+  out.innerHTML='<div class="dpres"><div class="dph"><div><span class="dptag">추천 '+(i+1)+' / '+L.length+'</span><b>'+esc(c.name)+'</b><small>'+esc(c.region+' '+c.city)+' · '+c.holes+'홀 · 차로 약 '+hm(x.t.min)+'</small></div><div class="dpcost"><small>1인 예상</small><b>'+won(cost)+'</b>'+(x.unk?'<small class="w">+ '+(x.cart==null?'카트비':'')+(x.cart==null&&x.cad==null?'·':'')+(x.cad==null?'캐디피':'')+' (공식 표 확인)</small>':'')+'</div></div>'+
+   '<p class="small" style="margin:6px 0 10px">'+(we?'주말':'주중')+' 그린피 '+won(x.gf)+(x.cart!=null?' + 카트 '+won(x.cart)+' ÷ '+d.n:'')+(x.cad?' + 캐디 '+won(x.cad)+' ÷ '+d.n:'')+' · 공식 홈페이지 요금 기준'+(d.n===2&&!x.two?' · 2인 플레이 가능 여부는 골프장에 확인':'')+'</p>'+
+   '<div class="dptl">'+rows+'</div>'+
+   '<div class="pl-btns"><button class="aub s" id="dp_share">단톡방에 공유</button><button class="aub" id="dp_cost">비용 나누기로 보내기</button><button class="aub" id="dp_info">골프장 정보·예약</button></div>'+
+   (L.length>1?'<div class="dpalt"><small>다른 후보</small>'+L.map(function(y,j){return j===i?'':'<button data-dppick="'+j+'"><span><b>'+esc(y.c.name)+'</b><small>'+esc(y.c.city)+' · 차로 약 '+hm(y.t.min)+(y.pr.length?' · 연습장 있음':'')+'</small></span><span>'+won(y.gf)+'~</span></button>'}).join('')+'</div>':'')+
+   '<p class="small" style="margin-top:8px">티오프는 시간대별 예시예요. 실제 빈 시간과 요금은 예약 화면에서 확인해 주세요.</p></div>';
+  $$('[data-dppick]',out).forEach(function(b){b.addEventListener('click',function(){d.pick=+b.getAttribute('data-dppick');save();dpRun()})});
+  var fsel=$('#dp_fsel',out);if(fsel)fsel.addEventListener('change',function(){var v=fsel.value;x.food=v==='tbd'?{mode:'tbd'}:v==='own'?{mode:'own'}:{mode:'pick',id:v};d.food=x.food;save();var o=$('#dp_fname',out);if(o)o.hidden=v!=='own'});
+  var fo=$('#dp_fname',out);if(fo)fo.addEventListener('input',function(){x.food={mode:'own',name:fo.value};d.food=x.food;save()});
+  function text(){var L2=['⛳ '+dt.replace(/-/g,'.')+'('+wk[new Date(dt+'T00:00:00').getDay()]+') 라운딩 플랜 — '+c.name];
+    pl.steps.forEach(function(s){if(s.k==='mealpick'){var f=d.food||x.food||{};L2.push((s.t!=null?tstr(s.t)+' ':'')+'뒤풀이 · '+(f.mode==='pick'&&PBY[f.id]?PBY[f.id].name:f.mode==='own'&&f.name?f.name:'미정'));return}if(s.k==='warn')return;L2.push((s.t!=null?tstr(s.t)+' ':'')+s.title)});
+    L2.push('💰 1인 약 '+won(cost)+' ('+d.n+'명, 공식 요금 기준'+(x.unk?', 일부 비용 별도':'')+')');
+    L2.push('🗺 https://map.kakao.com/link/search/'+encodeURIComponent(c.name.replace(/\s*\(.*?\)/g,'')));
+    L2.push('※ 티오프는 예시 시간이고, 실제 예약가와 다를 수 있어요.');L2.push('티업메이트 '+location.origin+location.pathname);return L2.join('\n')}
+  function copy(t){try{navigator.clipboard.writeText(t).then(function(){toast('복사했어요. 단톡방에 붙여 넣으세요')},function(){toast('복사하지 못했어요')})}catch(e){toast('복사하지 못했어요')}}
+  $('#dp_share',out).addEventListener('click',function(){var t=text();if(navigator.share)navigator.share({title:c.name+' 라운딩',text:t}).catch(function(){});else copy(t)});
+  $('#dp_cost',out).addEventListener('click',function(){planSet(c.id);var p=S.plan;p.date=dt;p.n=d.n;p.dayFix='';p.ed={};planFill(p);var f=d.meal==='mine'?(d.food||{mode:'tbd'}):(x.food||{mode:'none'});p.food=f;save();planRender();var pe=$('#planner');if(pe)pe.scrollIntoView({behavior:'smooth',block:'start'})});
+  $('#dp_info',out).addEventListener('click',function(){openSheet(c.id)});
+  if(!quiet)out.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function dpFoodPick(x){var d=S.dplan,f=d.food||{mode:'tbd'};return '<select id="dp_fsel" class="pl-in"><option value="tbd"'+(f.mode==='tbd'?' selected':'')+'>미정</option>'+x.fd.filter(function(o){return !/편의점|카페/.test(foodCat(o.p))}).slice(0,10).map(function(o){return '<option value="'+esc(o.p.id)+'"'+(f.mode==='pick'&&f.id===o.p.id?' selected':'')+'>'+esc(o.p.name)+' · '+esc(foodCat(o.p))+' · '+o.d+'km</option>'}).join('')+'<option value="own"'+(f.mode==='own'?' selected':'')+'>직접 입력</option></select><input id="dp_fname" class="pl-in" placeholder="식당 이름" value="'+esc(f.name||'')+'"'+(f.mode==='own'?'':' hidden')+'>'}
 /* ---------- 가격 비교 ---------- */
 var CMP=window.CMP||{};
 Object.keys(CMP).forEach(function(k){((CMP[k]&&CMP[k].items)||[]).forEach(function(i){['wd','we'].forEach(function(f){var v=i[f];if(v&&v.length===1)i[f]=[v[0],v[0]];if(!v||!v.length)i[f]=null})})});
