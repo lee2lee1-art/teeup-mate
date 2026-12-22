@@ -48,7 +48,7 @@ function cvsReg(s){s=String(s||'');var m={'서울':'서울','부산':'부산','�
 (function(){var L=window.CVS_LIST||[];window.PPHONE=window.PPHONE||{};
  L.forEach(function(v,i){var tk=String(v[2]||'').split(/\s+/);var id='v'+i;
   PLACES.push({id:id,kind:'food',cvs:true,name:v[1],type:'편의점',brand:v[6],region:cvsReg(tk[0]),city:tk[1]||'',address:v[2],pt:[v[3],v[4]],source:'https://place.map.kakao.com/'+v[0],checked:'2026.12.09'});
-  if(v[5]&&!window.PPHONE[id])window.PPHONE[id]=v[5];});})();(window.PLACES2||[]).forEach(function(p){PLACES.push(p)});(function(P){PLACES.forEach(function(p){if(!p.pt&&P[p.id])p.pt=P[p.id]})})(window.PLACEPT||{});PLACES.forEach(function(p){PBY[p.id]=p});
+  if(v[5]&&!window.PPHONE[id])window.PPHONE[id]=v[5];});})();(window.PLACES2||[]).forEach(function(p){PLACES.push(p)});(window.PLACES3||[]).forEach(function(p){PLACES.push(p)});(function(P){PLACES.forEach(function(p){if(!p.pt&&P[p.id])p.pt=P[p.id]})})(window.PLACEPT||{});PLACES.forEach(function(p){PBY[p.id]=p});
 
 function traitsOf(c){
   var t={};
@@ -79,8 +79,15 @@ function toast(m){
   t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);
   setTimeout(function(){t.remove()},2200);
 }
+function closureOf(c){var L=activeNotices(c).filter(function(e){return e.closure==='closed'||e.closure==='noresv'});var best=null;
+  L.forEach(function(e){var now=!e.from||e.from<=TODAY;var soon=!now&&e.from<=addDaysStr(TODAY,14);if(!now&&!soon)return;var o={e:e,now:now};if(!best||(o.now&&!best.now)||(o.now===best.now&&e.closure==='closed'&&best.e.closure!=='closed'))best=o});
+  if(!best)return null;var e=best.e,md=function(d){return d?(+d.slice(5,7))+'/'+(+d.slice(8,10)):''};
+  if(e.closure==='noresv')return best.now?{label:'예약 미오픈',title:e.title}:{label:md(e.from)+'부터 예약 미오픈',title:e.title};
+  return best.now?{label:'휴장 중'+(e.to?' ~'+md(e.to):''),title:e.title}:{label:'휴장 예정 '+md(e.from)+(e.to?'~'+md(e.to):''),title:e.title}}
+function addDaysStr(d,n){var t=new Date(d+'T00:00:00');t.setDate(t.getDate()+n);return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function closureBadge(c){var k=closureOf(c);return k?'<span class="badge" style="background:#eef1f6;color:#3b4a63" title="'+esc(k.title)+'">'+esc(k.label)+'</span>':''}
 function badges(c){
-  var h='';
+  var h='';h+=closureBadge(c);
   if((window.CLOSED||{})[c.id])h+='<span class="badge" style="background:#fdecea;color:#b3261e">영업중지</span>';
   if(c.type==='대중제')h+='<span class="badge">대중제</span>';
   else if(c.type==='회원제')h+='<span class="badge member">회원제</span>';
@@ -94,7 +101,7 @@ function badges(c){
   if(c.holes)h+='<span class="badge'+(c.tr.nine?' nine':'')+'">'+c.holes+'홀</span>';
   return h;
 }
-function slimBadges(c){var h='';
+function slimBadges(c){var h='';h+=closureBadge(c);
   if((window.CLOSED||{})[c.id])h+='<span class="badge" style="background:#fdecea;color:#b3261e">영업중지</span>';
   if(c.mil)h+='<span class="badge" style="background:#f6eed6;color:#6d5415">군 체력단련장</span>';
   else if(c.par3)h+='<span class="badge par3">파3</span>';
@@ -1085,8 +1092,10 @@ function sheetHTML(c){
   /* 9 주변 */
   var fn=((window.FOODNEAR||{})[c.id]||[]).map(function(x){var p=PBY[x[0]];return p?{p:p,d:x[1]}:null}).filter(Boolean);
   if(fn.length)h+='<div class="blk"><h3>골프장 주변 식당 <small style="font-weight:500;color:var(--muted)">· '+fn.length+'곳</small></h3><div class="near">'+fn.slice(0,10).map(function(o){var p=o.p;return '<a href="javascript:void(0)" data-pid="'+p.id+'"><span><span class="femo" aria-hidden="true">'+(FEMO[foodCat(p)]||'')+'</span> '+esc(p.name)+'</span><small>'+esc(p.type||'')+(o.d!=null?' · 직선 '+o.d+'km':'')+'</small></a>'}).join('')+'</div><p class="small" style="margin-top:6px">Google 지도 장소 정보 기준 · 방문 전 영업 여부를 확인하세요.</p></div>';
-  var near=PLACES.filter(function(p){return !p.cvs&&p.city===c.city&&p.region===c.region&&!(fn.length&&p.kind==='food')}).sort(function(x,y){return (x.kind==='practice'?0:1)-(y.kind==='practice'?0:1)}).slice(0,10);
-  h+='<div class="blk"><h3><span class="n">9</span>주변 연습장 · 식당</h3>'+(near.length?'<div class="near">'+near.map(function(p){return '<a href="javascript:void(0)" data-pid="'+p.id+'"><span>'+(p.kind==='practice'?'':'')+esc(p.name)+'</span><small>'+esc(p.type)+'</small></a>'}).join('')+'</div>':'<div class="small">'+esc(c.city)+' 지역의 연습장·식당은 아직 수집 전입니다. 지역별로 순차 추가합니다.</div>')+'</div>';
+  var pn=(window.PRACNEAR||{})[c.id],pl=(pn||[]).map(function(x){var p=PBY[x[0]];return p?{p:p,d:x[1]}:null}).filter(Boolean);
+  if(pn)h+='<div class="blk"><h3>골프장 주변 연습장 <small style="font-weight:500;color:var(--muted)">· 반경 10km'+(pl.length?' · '+pl.length+'곳':'')+'</small></h3>'+(pl.length?'<div class="near">'+pl.map(function(o){var p=o.p;return '<a href="javascript:void(0)" data-pid="'+p.id+'"><span>⛳ '+esc(p.name)+'</span><small>'+esc(p.type||'')+' · 직선 '+o.d+'km</small></a>'}).join('')+'</div>':'<div class="small">반경 10km 안에서 타석형 골프연습장을 찾지 못했습니다.</div>')+'<p class="small" style="margin-top:6px">카카오맵 장소 정보 기준(분류 ‘골프연습장’) · 스크린·실내 연습장 제외 · 방문 전 영업 여부를 확인하세요.</p></div>';
+  var near=PLACES.filter(function(p){return !p.cvs&&p.city===c.city&&p.region===c.region&&!(fn.length&&p.kind==='food')&&!(pn&&p.kind==='practice')}).sort(function(x,y){return (x.kind==='practice'?0:1)-(y.kind==='practice'?0:1)}).slice(0,10);
+  if(near.length||!(pn||fn.length))h+='<div class="blk"><h3><span class="n">9</span>주변 연습장 · 식당</h3>'+(near.length?'<div class="near">'+near.map(function(p){return '<a href="javascript:void(0)" data-pid="'+p.id+'"><span>'+(p.kind==='practice'?'':'')+esc(p.name)+'</span><small>'+esc(p.type)+'</small></a>'}).join('')+'</div>':'<div class="small">'+esc(c.city)+' 지역의 연습장·식당은 아직 수집 전입니다. 지역별로 순차 추가합니다.</div>')+'</div>';
   var cn=(window.CVS_NEAR||{})[c.id];
   if(cn&&cn.length)h+='<div class="blk"><h3>가까운 편의점 <small style="font-weight:500;color:var(--muted)">· '+((window.CVS_FAR||{})[c.id]?'5km 안에는 없어 가장 가까운 3곳':'반경 5km')+'</small></h3><div class="near">'+cn.slice(0,4).map(function(x){var p=PBY['v'+x[0]];return p?'<a href="javascript:void(0)" data-pid="'+p.id+'"><span>🏪 '+esc(p.name)+'</span><small>골프장에서 직선 '+x[1]+'km</small></a>':''}).join('')+'</div><p class="small" style="margin-top:6px">카카오맵 등록 정보 기준 · 확인일 '+esc(window.CVS_CHECKED||'')+(cn.length>4?' · 이 밖에 '+(cn.length-4)+'곳':'')+'</p></div>';
   return h+'</div>';
