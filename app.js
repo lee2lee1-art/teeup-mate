@@ -453,8 +453,8 @@ function kList(){
   if(layer!=='golf'){if(lt)lt.textContent='';ls.innerHTML='';if(cn)cn.textContent='';return}
   var inb=mapAll(mapPoints()).filter(function(c){return b.contain(new kakao.maps.LatLng(c.pt[0],c.pt[1]))});
   if(cn)cn.textContent='지도 안 '+inb.length+'곳';
-  if(lt)lt.textContent=K.map.getLevel()>=12?'지도를 확대하면 이 지역 골프장 목록이 나와요':'지도 안 골프장 '+inb.length+'곳';
-  ls.innerHTML=K.map.getLevel()>=12?'':inb.slice(0,60).map(card).join('')+(inb.length>60?'<div class="hint">더 확대하면 나머지 골프장도 볼 수 있어요.</div>':'');
+  if(lt)lt.textContent=K.map.getLevel()>=13?'지도를 확대하면 이 지역 골프장 목록이 나와요':'지도 안 골프장 '+inb.length+'곳';
+  ls.innerHTML=K.map.getLevel()>=13?'':inb.slice(0,60).map(card).join('')+(inb.length>60?'<div class="hint">더 확대하면 나머지 골프장도 볼 수 있어요.</div>':'');
 }
 function viewMap(){
   M.sel=null;
