@@ -406,12 +406,13 @@ function kInit(){
   var el=document.getElementById('kmap');if(!el)return;
   K.map=new kakao.maps.Map(el,{center:new kakao.maps.LatLng(36.3,127.8),level:13});
   K.map.setMaxLevel(13);
-  K.cl=new kakao.maps.MarkerClusterer({map:K.map,averageCenter:true,minLevel:8,gridSize:56,minClusterSize:2,
+  K.cl=new kakao.maps.MarkerClusterer({map:K.map,averageCenter:true,minLevel:10,gridSize:60,minClusterSize:3,
     styles:[{width:'38px',height:'38px',background:'rgba(33,87,61,.88)',borderRadius:'19px',color:'#fff',textAlign:'center',fontWeight:'700',lineHeight:'38px',fontSize:'13px',border:'2px solid #fff'},
             {width:'46px',height:'46px',background:'rgba(33,87,61,.9)',borderRadius:'23px',color:'#fff',textAlign:'center',fontWeight:'700',lineHeight:'46px',fontSize:'14px',border:'2px solid #fff'},
             {width:'56px',height:'56px',background:'rgba(21,61,41,.92)',borderRadius:'28px',color:'#fff',textAlign:'center',fontWeight:'800',lineHeight:'56px',fontSize:'15px',border:'2px solid #fff'}],
     calculator:[10,40]});
-  kakao.maps.event.addListener(K.map,'idle',kList);
+  if(!document.getElementById('klabcss')){var ks=document.createElement('style');ks.id='klabcss';ks.textContent='.klab{transform:translateY(17px);background:rgba(255,255,255,.95);border:1px solid #cfe0d4;border-radius:8px;padding:2px 7px;font-size:11.5px;font-weight:700;color:#1d3b2a;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.15);pointer-events:none;max-width:140px;overflow:hidden;text-overflow:ellipsis}';document.head.appendChild(ks)}
+  kakao.maps.event.addListener(K.map,'idle',function(){kLabels();kList()});
   kakao.maps.event.addListener(K.map,'click',function(){var p=$('#mprev');if(p)p.hidden=true});
   var zi=$('#zin'),zo=$('#zout'),zr=$('#zrs'),zf=$('#zfs');
   if(zi)zi.addEventListener('click',function(){K.map.setLevel(Math.max(1,K.map.getLevel()-1),{animate:true})});
@@ -431,7 +432,7 @@ function kPrev(list){
   p.innerHTML='<div class="list">'+list.map(function(x){return card(x)}).join('')+'</div>';p.hidden=false;
 }
 function kDraw(){
-  if(!K.map)return;K.cl.clear();var marks=[];
+  if(!K.map)return;K.cl.clear();(K.labs||[]).forEach(function(o){o.setMap(null)});K.labs=[];var marks=[];
   var layer=M.layer||'golf',st=$('#mst');
   if(layer==='golf'){
     var VN=visN();
@@ -440,9 +441,11 @@ function kDraw(){
       var visited=l.some(function(x){return VN[x.id]}),fee=l.some(function(x){return hasFee(x)});
       var f1=visited?'#f5b301':kCss(fillVar(c)),f2=null;
       if(!visited&&r.mixed){f1=kCss('--c-public');f2=kCss('--c-member')}
-      var m=new kakao.maps.Marker({position:new kakao.maps.LatLng(c.pt[0],c.pt[1]),image:kImg(f1,f2,fee,M.sel&&l.some(function(x){return x.id===M.sel})?30:22),title:l.map(function(x){return x.name}).join(' · ')});
+      var m=new kakao.maps.Marker({position:new kakao.maps.LatLng(c.pt[0],c.pt[1]),image:kImg(f1,f2,fee,M.sel&&l.some(function(x){return x.id===M.sel})?32:26),title:l.map(function(x){return x.name}).join(' · ')});
       kakao.maps.event.addListener(m,'click',function(){kPrev(l)});
       marks.push(m);
+      var lb=document.createElement('div');lb.className='klab';lb.textContent=l.length>1?l[0].name+' 외 '+(l.length-1):l[0].name;
+      K.labs.push(new kakao.maps.CustomOverlay({position:m.getPosition(),content:lb,yAnchor:0,zIndex:1}));
     });
     if(st)st.textContent='';
   }else{
@@ -454,8 +457,10 @@ function kDraw(){
     });
     if(st)st.textContent=(isP?'연습장':'식당')+' '+all.length+'곳 중 정확한 위치가 확인된 '+ex.length+'곳을 표시하고 있어요. 나머지는 위치를 확인하는 대로 추가돼요.';
   }
-  K.cl.addMarkers(marks);kList();
+  K.cl.addMarkers(marks);kLabels();kList();
 }
+function kLabels(){if(!K.map||!K.labs)return;var lv=K.map.getLevel(),b=K.map.getBounds(),on=lv<=8,n=0;
+  K.labs.forEach(function(o){var show=on&&b.contain(o.getPosition())&&n<150;if(show)n++;var want=show?K.map:null;if(o.getMap()!==want)o.setMap(want)})}
 function kList(){
   if(!K.map)return;var b=K.map.getBounds(),lt=$('#mlt'),ls=$('#mlist'),cn=$('#mcnt');if(!ls)return;
   var layer=M.layer||'golf';
