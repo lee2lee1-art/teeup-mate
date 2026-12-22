@@ -1339,7 +1339,7 @@ function dpBuild(d,x){
   steps.push({t:tee,k:'tee',title:'티오프 (예시 시간)',sub:'18홀 약 4시간 30분 · 실제 티타임은 예약 화면에서'+(slot==='night'?' · 야간 운영 여부는 골프장에 확인':'')});
   var end=tee+270,after=end+20,home;
   if(d.meal==='rec'){var L=x.fd.filter(function(o){var fc=foodCat(o.p);if(/편의점|카페|치킨/.test(fc))return false;return d.menu==='any'||fc===d.menu});
-    var f=L[0];if(f){steps.push({t:after,k:'meal',title:'뒤풀이 · '+f.p.name,sub:foodCat(f.p)+' · 골프장에서 '+f.d+'km'+(L.length>1?' · 다른 후보 '+(L.length-1)+'곳':''),id:f.p.id,alts:L.slice(1,6).map(function(o){return o.p.id})});home=after+70+go;x.food={mode:'pick',id:f.p.id}}
+    var f=L[0];if(f){steps.push({t:after,k:'meal',title:'뒤풀이 식당',sub:'추천: '+foodCat(f.p)+' · 골프장에서 '+f.d+'km · 아래에서 바꿀 수 있어요',id:f.p.id,alts:L.slice(1,6).map(function(o){return o.p.id})});home=after+70+go;x.food={mode:'pick',id:f.p.id}}
     else{steps.push({t:after,k:'warn',title:'뒤풀이: '+(d.menu==='any'?'근처 식당 정보 수집 중':'근처에 '+d.menu+' 식당이 아직 없어요'),sub:'결과에서 직접 입력하거나 미정으로 둘 수 있어요'});home=after+go;x.food={mode:'tbd'}}}
   else if(d.meal==='mine'){steps.push({t:after,k:'mealpick',title:'뒤풀이 식당 고르기',sub:''});home=after+70+go;x.food=x.food||{mode:'tbd'}}
   else home=end+20+go;
@@ -1389,7 +1389,7 @@ function dpRun(quiet){
   var i=Math.min(d.pick||0,L.length-1),x=L[i],c=x.c,pl=dpBuild(d,x),wk=['일','월','화','수','목','금','토'],dt=d.date;
   var col={start:'#8a8a8a',bf:'#d39b2a',prac:'#7F77DD',in:'#1D9E75',tee:'#0F6E56',meal:'#D85A30',mealpick:'#D85A30',end:'#8a8a8a',warn:'#c58a1b'};
   var rows=pl.steps.map(function(s){return '<div class="dpt"><span class="dpt-t">'+(s.t==null?'':tstr(s.t))+'</span><span class="dpt-d" style="background:'+(s.k==='warn'?'transparent':col[s.k])+';border-color:'+col[s.k]+'"></span><span class="dpt-b'+(s.k==='warn'?' w':'')+(s.k==='tee'?' b':'')+'">'+esc(s.title)+(s.sub?'<small>'+esc(s.sub)+'</small>':'')+
-    (s.k==='mealpick'?dpFoodPick(x):'')+'</span></div>'}).join('');
+    (s.k==='mealpick'||s.k==='meal'?dpFoodPick(x):'')+'</span></div>'}).join('');
   var we=dpWe(dt),cost=x.gf+((x.cart||0)+(x.cad||0))/d.n;
   out.innerHTML='<div class="dpres"><div class="dph"><div><span class="dptag">추천 '+(i+1)+' / '+L.length+'</span><b>'+esc(c.name)+'</b><small>'+esc(c.region+' '+c.city)+' · '+c.holes+'홀 · 차로 약 '+hm(x.t.min)+'</small></div><div class="dpcost"><small>1인 예상</small><b>'+won(cost)+'</b>'+(x.unk?'<small class="w">+ '+(x.cart==null?'카트비':'')+(x.cart==null&&x.cad==null?'·':'')+(x.cad==null?'캐디피':'')+' (공식 표 확인)</small>':'')+'</div></div>'+
    '<p class="small" style="margin:6px 0 10px">'+(we?'주말':'주중')+' 그린피 '+won(x.gf)+(x.cart!=null?' + 카트 '+won(x.cart)+' ÷ '+d.n:'')+(x.cad?' + 캐디 '+won(x.cad)+' ÷ '+d.n:'')+' · 공식 홈페이지 요금 기준'+(d.n===2&&!x.two?' · 2인 플레이 가능 여부는 골프장에 확인':'')+'</p>'+
@@ -1398,20 +1398,21 @@ function dpRun(quiet){
    (L.length>1?'<div class="dpalt"><small>다른 후보</small>'+L.map(function(y,j){return j===i?'':'<button data-dppick="'+j+'"><span><b>'+esc(y.c.name)+'</b><small>'+esc(y.c.city)+' · 차로 약 '+hm(y.t.min)+(y.pr.length?' · 연습장 있음':'')+'</small></span><span>'+won(y.gf)+'~</span></button>'}).join('')+'</div>':'')+
    '<p class="small" style="margin-top:8px">티오프는 시간대별 예시예요. 실제 빈 시간과 요금은 예약 화면에서 확인해 주세요.</p></div>';
   $$('[data-dppick]',out).forEach(function(b){b.addEventListener('click',function(){d.pick=+b.getAttribute('data-dppick');save();dpRun()})});
-  var fsel=$('#dp_fsel',out);if(fsel)fsel.addEventListener('change',function(){var v=fsel.value;x.food=v==='tbd'?{mode:'tbd'}:v==='own'?{mode:'own'}:{mode:'pick',id:v};d.food=x.food;save();var o=$('#dp_fname',out);if(o)o.hidden=v!=='own'});
-  var fo=$('#dp_fname',out);if(fo)fo.addEventListener('input',function(){x.food={mode:'own',name:fo.value};d.food=x.food;save()});
+  var fsel=$('#dp_fsel',out);if(fsel)fsel.addEventListener('change',function(){var v=fsel.value;d.food=v==='tbd'?{mode:'tbd'}:v==='own'?{mode:'own'}:{mode:'pick',id:v};d.foodFor=c.id;save();var o=$('#dp_fname',out);if(o)o.hidden=v!=='own'});
+  var fo=$('#dp_fname',out);if(fo)fo.addEventListener('input',function(){d.food={mode:'own',name:fo.value};d.foodFor=c.id;save()});
   function text(){var L2=['⛳ '+dt.replace(/-/g,'.')+'('+wk[new Date(dt+'T00:00:00').getDay()]+') 라운딩 플랜 — '+c.name];
-    pl.steps.forEach(function(s){if(s.k==='mealpick'){var f=d.food||x.food||{};L2.push((s.t!=null?tstr(s.t)+' ':'')+'뒤풀이 · '+(f.mode==='pick'&&PBY[f.id]?PBY[f.id].name:f.mode==='own'&&f.name?f.name:'미정'));return}if(s.k==='warn')return;L2.push((s.t!=null?tstr(s.t)+' ':'')+s.title)});
+    pl.steps.forEach(function(s){if(s.k==='mealpick'||s.k==='meal'){var f=dpSel(x);L2.push((s.t!=null?tstr(s.t)+' ':'')+'뒤풀이 · '+(f.mode==='pick'&&PBY[f.id]?PBY[f.id].name:f.mode==='own'&&f.name?f.name:'미정'));return}if(s.k==='warn')return;L2.push((s.t!=null?tstr(s.t)+' ':'')+s.title)});
     L2.push('💰 1인 약 '+won(cost)+' ('+d.n+'명, 공식 요금 기준'+(x.unk?', 일부 비용 별도':'')+')');
     L2.push('🗺 https://map.kakao.com/link/search/'+encodeURIComponent(c.name.replace(/\s*\(.*?\)/g,'')));
     L2.push('※ 티오프는 예시 시간이고, 실제 예약가와 다를 수 있어요.');L2.push('티업메이트 '+location.origin+location.pathname);return L2.join('\n')}
   function copy(t){try{navigator.clipboard.writeText(t).then(function(){toast('복사했어요. 단톡방에 붙여 넣으세요')},function(){toast('복사하지 못했어요')})}catch(e){toast('복사하지 못했어요')}}
   $('#dp_share',out).addEventListener('click',function(){var t=text();if(navigator.share)navigator.share({title:c.name+' 라운딩',text:t}).catch(function(){});else copy(t)});
-  $('#dp_cost',out).addEventListener('click',function(){planSet(c.id);var p=S.plan;p.date=dt;p.n=d.n;p.dayFix='';p.ed={};planFill(p);var f=d.meal==='mine'?(d.food||{mode:'tbd'}):(x.food||{mode:'none'});p.food=f;save();planRender();var pe=$('#planner');if(pe)pe.scrollIntoView({behavior:'smooth',block:'start'})});
+  $('#dp_cost',out).addEventListener('click',function(){planSet(c.id);var p=S.plan;p.date=dt;p.n=d.n;p.dayFix='';p.ed={};planFill(p);p.food=d.meal==='no'?{mode:'none'}:dpSel(x);save();planRender();var pe=$('#planner');if(pe)pe.scrollIntoView({behavior:'smooth',block:'start'})});
   $('#dp_info',out).addEventListener('click',function(){openSheet(c.id)});
   if(!quiet)out.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
-function dpFoodPick(x){var d=S.dplan,f=d.food||{mode:'tbd'};return '<select id="dp_fsel" class="pl-in"><option value="tbd"'+(f.mode==='tbd'?' selected':'')+'>미정</option>'+x.fd.filter(function(o){return !/편의점|카페/.test(foodCat(o.p))}).slice(0,10).map(function(o){return '<option value="'+esc(o.p.id)+'"'+(f.mode==='pick'&&f.id===o.p.id?' selected':'')+'>'+esc(o.p.name)+' · '+esc(foodCat(o.p))+' · '+o.d+'km</option>'}).join('')+'<option value="own"'+(f.mode==='own'?' selected':'')+'>직접 입력</option></select><input id="dp_fname" class="pl-in" placeholder="식당 이름" value="'+esc(f.name||'')+'"'+(f.mode==='own'?'':' hidden')+'>'}
+function dpSel(x){var d=S.dplan;return (d.foodFor===x.c.id&&d.food)||x.food||{mode:'tbd'}}
+function dpFoodPick(x){var f=dpSel(x);return '<select id="dp_fsel" class="pl-in"><option value="tbd"'+(f.mode==='tbd'?' selected':'')+'>미정</option>'+x.fd.filter(function(o){return !/편의점|카페/.test(foodCat(o.p))}).slice(0,10).map(function(o){return '<option value="'+esc(o.p.id)+'"'+(f.mode==='pick'&&f.id===o.p.id?' selected':'')+'>'+esc(o.p.name)+' · '+esc(foodCat(o.p))+' · '+o.d+'km</option>'}).join('')+'<option value="own"'+(f.mode==='own'?' selected':'')+'>직접 입력</option></select><input id="dp_fname" class="pl-in" placeholder="식당 이름" value="'+esc(f.name||'')+'"'+(f.mode==='own'?'':' hidden')+'>'}
 /* ---------- 가격 비교 ---------- */
 var CMP=window.CMP||{};
 Object.keys(CMP).forEach(function(k){((CMP[k]&&CMP[k].items)||[]).forEach(function(i){['wd','we'].forEach(function(f){var v=i[f];if(v&&v.length===1)i[f]=[v[0],v[0]];if(!v||!v.length)i[f]=null})})});
