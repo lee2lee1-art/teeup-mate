@@ -23,11 +23,10 @@ function box(c,cell,note){
     var ofs=Math.round((new Date(t+'T00:00:00Z')-new Date(today+'T00:00:00Z'))/86400000);
     var lab=ofs===0?'오늘':ofs===1?'내일':DOW.charAt(new Date(t+'T00:00:00Z').getUTCDay())+'요일';
     out+='<div><strong>'+lab+' <em>'+md+'</em></strong><span class="wi" title="'+esc(d[1])+'">'+d[0]+'</span><b>'+Math.round(cell.hi[i])+'° <i>/ '+Math.round(cell.lo[i])+'°</i></b><small>'+esc(d[1])+'<br>강수 '+(cell.p[i]==null?'–':cell.p[i]+'%')+'<br>바람 '+(cell.w[i]==null?'–':(cell.w[i]/3.6).toFixed(1)+'m/s')+'</small></div>'});
-  return out+'</div>'+(note?'<p class="hint">'+note+'</p>':'')+'<p class="hint">출처: Open-Meteo</p>'}
+  return out+'</div>'+(note?'<p class="hint">'+note+'</p>':'')}
 function saved(c){var W=window.WEATHER;return (W&&W.cells&&c.pt)?nearest(W,c.pt):null}
 window.wxHTML=function(c,fallbackHref){
-  return '<div class="blk"><h3><span class="n">3</span>일주일 날씨</h3><div id="wxbox">'+(LIVE[c.id]?box(c,LIVE[c.id].cell):box(c,saved(c),c.pt?'일주일 예보를 불러오는 중이에요.':''))+'</div>'+
-   '<a class="cta ghost" href="'+fallbackHref+'" rel="noopener">'+esc(c.city)+' 날씨 더 보기 <span>→</span></a></div>'};
+  return '<div class="blk"><h3><span class="n">3</span>일주일 날씨</h3><div id="wxbox">'+(LIVE[c.id]?box(c,LIVE[c.id].cell):box(c,saved(c),c.pt?'일주일 예보를 불러오는 중이에요.':''))+'</div>'+'</div>'};
 /* 상세를 열 때 골프장 좌표로 7일 예보를 받아 온다. 30분 동안 다시 쓰고, 실패하면 저장된 예보를 보여 준다. */
 window.wxLive=function(c){
   if(!c.pt)return;
