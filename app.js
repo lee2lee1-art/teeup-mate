@@ -617,14 +617,15 @@ function viewLog(){
     var r=S.rounds.filter(function(x){return x.id===a.getAttribute('data-round')})[0];if(r)openOverlay('<div class="shead"><div><h2>'+esc(BY[r.cid].name)+'</h2><p>'+dstr(r.date)+'</p></div><button class="x" data-close aria-label="닫기">×</button></div><div class="sbody"><div class="blk">'+roundHTML(r,false)+'</div></div>')}
     a.addEventListener('click',go);a.addEventListener('keydown',function(e){if(e.key==='Enter')go()})});
 }
-function openLog(cid){
+/* er: 수정할 기록 (없으면 새 기록) */
+function openLog(cid,er){
   var c=BY[cid];
-  openOverlay('<div class="shead lgh"><div><h2>새 라운드 기록</h2></div><button class="x" data-close aria-label="닫기">×</button></div><div class="sbody lgf"><label class="lgc">골프장<input type="text" id="rcq" autocomplete="off" placeholder="골프장 이름 검색" value="'+(c?esc(c.name):'')+'"></label><div class="msr in" id="rcr" hidden></div>'+formHTML()+'</div>');
+  openOverlay('<div class="shead lgh"><div><h2>'+(er?'라운드 기록 수정':'새 라운드 기록')+'</h2></div><button class="x" data-close aria-label="닫기">×</button></div><div class="sbody lgf"><label class="lgc">골프장<input type="text" id="rcq" autocomplete="off" placeholder="골프장 이름 검색" value="'+(c?esc(c.name):'')+'"></label><div class="msr in" id="rcr" hidden></div>'+formHTML()+'</div>');
   var sh=$('#sheet'),q=$('#rcq',sh),o=$('#rcr',sh);
   q.addEventListener('input',function(){cid='';var t=q.value.replace(/\s+/g,'').toLowerCase();if(t.length<2){o.hidden=true;return}
     o.innerHTML=ALL.filter(function(x){return x.name.replace(/\s+/g,'').toLowerCase().indexOf(t)>=0}).slice(0,6).map(function(x){return '<button data-rc="'+esc(x.id)+'"><strong>'+esc(x.name)+'</strong><small>'+esc(x.region+' '+x.city)+'</small></button>'}).join('')||'<div class="hint" style="padding:10px 14px;margin:0">일치하는 골프장이 없어요</div>';o.hidden=false});
   o.addEventListener('click',function(e){var b=e.target.closest('[data-rc]');if(!b)return;cid=b.getAttribute('data-rc');q.value=BY[cid].name;o.hidden=true});
-  bindRounds(sh,function(){return cid},function(){closeSheet();LG.tab='log';if(/^(log|mymap)$/.test(current()))render();else location.hash='#log'});
+  bindRounds(sh,function(){return cid},function(){closeSheet();if(er&&er.back){openSheet(cid);return}LG.tab='log';if(er||/^(log|mymap)$/.test(current()))render();else location.hash='#log'},er&&er.r);
 }
 
 /* 나의 골프 지도 (지도 모양은 기존 시·군 지도 그대로) */
@@ -642,10 +643,10 @@ function viewMine(){
   function fill(k){return k===MG.sel?'#15803D':g[k].l.length?'#C5E8CE':'#DAE6D7'}
   var P=muniPaths(),mu=window.KRMUNI||[];
   var svg='<svg id="mgs" viewBox="40 8 520 600" role="img" aria-label="지역별 방문 지도"><g id="mgv"><g>'+P.map(function(d,i){var k=ggMuni(mu[i]);return '<path class="gm" data-g="'+k+'" d="'+d+'" fill="'+fill(k)+'"/>'}).join('')+'</g>'+mgFills(P)+'<g>'+
-   (window.KRPROV||[]).map(function(f){return '<path class="gp" d="'+provD(f)+'"/>'}).join('')+'</g><g id="mgo"></g></g></svg>';
+   '<path class="gp" d="'+provLines()+'"/></g><g id="mgo"></g></g></svg>';
   main.innerHTML='<section class="st"><header class="sth"><div><h1>나의 골프 지도</h1></div><span class="tg mo">'+(pc?pc.toFixed(1):0)+'% 정복</span></header><div class="stm">'+
    '<section class="gs" aria-label="전국 방문 집계"><div><span>전국 골프장 방문</span>'+(nv?'<small>최다: '+nm[ord[0]]+'</small>':'')+'</div><p><b>'+nv+'</b><span>/ '+ALL.length+'곳 방문</span></p><i><u style="width:'+(nv?Math.max(1.5,pc):0)+'%"></u></i></section>'+
-   '<section class="gc" aria-label="지역별 방문 지도"><div class="gch"><h2>내 라운딩 지도</h2><button class="b2 gadd" data-log="">'+ms('add_a_photo')+'사진 기록</button></div><div class="gcm">'+svg+'<div class="gzb"><button data-mz="in" aria-label="확대">'+ms('add')+'</button><button data-mz="out" aria-label="축소">'+ms('remove')+'</button><button data-mz="all" aria-label="전국 보기">'+ms('zoom_out_map')+'</button></div></div></section>'+
+   '<section class="gc" aria-label="지역별 방문 지도"><div class="gch"><h2>내 라운딩 지도</h2></div><div class="gcm">'+svg+'<div class="gzb"><button data-mz="in" aria-label="확대">'+ms('add')+'</button><button data-mz="out" aria-label="축소">'+ms('remove')+'</button><button data-mz="all" aria-label="전국 보기">'+ms('zoom_out_map')+'</button></div></div></section>'+
    '<h2 class="gh">지역별 방문 집계</h2>'+ord.map(function(k){var o=g[k],p=o.t?Math.round(o.l.length/o.t*100):0,ns=o.l.slice(0,3).map(function(c){return sname(c.name)}).join(', ');
      return '<button class="gr" data-gr="'+k+'"><span class="grh"><b>'+nm[k]+'</b><em>'+o.t+'곳 중 '+o.l.length+'곳 방문</em></span><i><u style="width:'+(o.l.length?Math.max(2,p):0)+'%"></u></i><small>'+(o.l.length?'방문율 '+p+'% · '+esc(ns)+(o.l.length>3?' 외 '+(o.l.length-3)+'곳':''):'아직 방문 전')+'</small></button>'}).join('')+'</div></section>';
   function mark(k,go){MG.sel=k;$$('.gm',main).forEach(function(p){p.setAttribute('fill',fill(p.getAttribute('data-g')))});$$('.gt',main).forEach(function(t){t.classList.toggle('on',t.getAttribute('data-gt')===k&&k!=='si'&&k!=='jj')});
@@ -683,15 +684,16 @@ function mgFills(P){
 }
 function mgRounds(cid){return S.rounds.filter(function(r){return r.cid===cid})}
 function mgBind(g,mark){
-  var sv=$('#mgs'),gv=$('#mgv'),go=$('#mgo'),X=40,Y=8,VW=520,VH=600,V=MG.keep||{k:1,x:0,y:0},pt={},np=0,last=null,moved=false,af=0;
-  MG.keep=null;
+  var sv=$('#mgs'),gv=$('#mgv'),go=$('#mgo'),X=40,Y=8,VW=520,VH=600,V={k:1,x:0,y:0},pt={},np=0,last=null,moved=false,af=0;
   var PM=mgPhotos(),MP=muniPaths(),has={};PM.forEach(function(m){has[m.i]=1});
   /* 사진이 없는 지역의 다녀온 골프장만 점으로 표시 */
   var seen=visN(),list=ALL.filter(function(c){return c.pt&&seen[c.id]&&!has[muniOf(c)]}).map(function(c){return {c:c,x:px(c.pt[1]),y:py(c.pt[0])}});
   function scr(){var r=sv.getBoundingClientRect();return r.width/VW||1}
   function draw(){
     af=0;V.k=Math.max(1,Math.min(MGMAX,V.k));V.x=Math.min(X-X*V.k,Math.max(X+VW-(X+VW)*V.k,V.x));V.y=Math.min(Y-Y*V.k,Math.max(Y+VH-(Y+VH)*V.k,V.y));
-    gv.setAttribute('transform','translate('+V.x+' '+V.y+') scale('+V.k+')');sv.style.touchAction=V.k>1?'none':'pan-y';MG.V=V;
+    gv.setAttribute('transform','translate('+V.x+' '+V.y+') scale('+V.k+')');sv.style.touchAction=V.k>1?'none':'pan-y';
+    /* 흰 경계선: 전국 화면에서는 가늘게, 확대할수록 원래 굵기로 */
+    sv.style.setProperty('--mw',Math.min(1.5,.35+(V.k-1)*.5)+'px');sv.style.setProperty('--pw',Math.min(1.5,.7+(V.k-1)*.4)+'px');
     var u=1/(V.k*scr()),h='';
     /* 지역 이름은 사진을 가리면 뺀다 (방문 수는 아래 목록에 있음) */
     if(V.k<3)GG.forEach(function(x){var k=x[0],p=GLAB[k],lx=px(p[0]),ly=py(p[1]),w=44/V.k,t=14/V.k;if(PM.some(function(m){var b=mgBox(MP[m.i]);return b[0]<lx+w&&b[2]>lx-w&&b[1]<ly+4/V.k&&b[3]>ly-t}))return;h+='<text class="gt'+(k===MG.sel&&k!=='si'&&k!=='jj'?' on':'')+'" data-gt="'+k+'" x="'+px(p[0])+'" y="'+py(p[1])+'" style="font-size:'+16/V.k+'px;stroke-width:'+3/V.k+'px">'+GSH[k]+' '+g[k].l.length+'/'+g[k].t+'</text>'});
@@ -723,19 +725,13 @@ function mgBind(g,mark){
   $$('[data-mz]',main).forEach(function(b){b.addEventListener('click',function(){var z=b.getAttribute('data-mz');if(z==='all'){V={k:1,x:0,y:0};draw()}else zoom(z==='in'?1.8:1/1.8,[X+VW/2,Y+VH/2])})});
   draw();
 }
-/* 사진 보기: 그 골프장의 라운드별 사진과 사진 추가 */
+/* 사진 보기: 그 골프장의 라운드별 사진 (추가는 라운드 기록에서) */
 function mgOpen(ids,title){
   ids=ids.filter(function(i){return BY[i]});if(!ids.length)return;
   openOverlay('<div class="shead"><div><h2>'+(ids.length===1?esc(BY[ids[0]].name):esc(title||'라운딩 사진'))+'</h2></div><button class="x" data-close aria-label="닫기">×</button></div><div class="sbody">'+ids.map(function(id){
     return '<div class="blk">'+(ids.length>1?'<h4 class="mgh">'+esc(BY[id].name)+'</h4>':'')+mgRounds(id).map(function(r){var ph=r.photos||[];
-      return '<section class="mgr"><div class="mgt"><b>'+dstr(r.date)+'</b>'+(r.total?'<em>'+r.total+'타</em>':'')+'</div>'+ph.map(function(p){return '<img src="'+esc(p)+'" alt="'+esc(BY[id].name)+' 라운딩 사진">'}).join('')+
-       (ph.length<3?'<label class="b2 mga">'+ms('add_a_photo')+'사진 추가<input type="file" accept="image/*" multiple data-mga="'+esc(r.id)+'"></label>':'')+'</section>'}).join('')+
+      return '<section class="mgr"><div class="mgt"><b>'+dstr(r.date)+'</b>'+(r.total?'<em>'+r.total+'타</em>':'')+'</div>'+ph.map(function(p){return '<img src="'+esc(p)+'" alt="'+esc(BY[id].name)+' 라운딩 사진">'}).join('')+'</section>'}).join('')+
      '<a class="cta ghost" href="javascript:void(0)" data-info="'+esc(id)+'">골프장 정보 바로가기 <span>→</span></a></div>'}).join('')+'</div>');
-  $$('[data-mga]',$('#sheet')).forEach(function(f){f.addEventListener('change',function(){
-    var r=S.rounds.filter(function(x){return x.id===f.getAttribute('data-mga')})[0];if(!r)return;var old=(r.photos||[]).slice(),fs=Array.prototype.slice.call(f.files,0,3-old.length),left=fs.length,add=[];if(!left)return;
-    fs.forEach(function(x,i){shrink(x,function(u){add[i]=u;if(--left)return;add=add.filter(Boolean);if(!add.length){toast('사진을 읽지 못했어요');return}
-      var opt=r.pt;r.photos=old.concat(add);r.pt=Date.now();if(save())toast('사진을 추가했어요');else{r.photos=old;r.pt=opt;save();toast('저장 공간이 부족해 사진을 추가하지 못했어요')}
-      if(current()==='mymap'){MG.keep=MG.V;render()}mgOpen(ids,title)})})})});
 }
 
 function matchTr(c,tr){var any=false;for(var k in tr){if(tr[k]){any=true;if(c.tr[k])return true}}return !any}
@@ -761,6 +757,14 @@ function muniPaths(){
     MUNI.push(d)});
   return MUNI;
 }
+/* 시·도 경계선: 시·군·구 선 가운데 양쪽 시·도가 다른 변만 골라 같은 자리에 그림 (따로 그리면 선이 두 겹으로 보임) */
+var PLN=null;
+function provLines(){
+  if(PLN!==null)return PLN;var E={},out='';
+  muniPaths().forEach(function(d,i){var pv=String(window.KRMUNI[i].c).slice(0,2);
+    d.split('M').slice(1).forEach(function(r){var p=r.replace('Z','').split('L');p.forEach(function(A,k){var B=p[(k+1)%p.length];if(A===B)return;var q=A<B?A+'L'+B:B+'L'+A;if(!(q in E))E[q]=pv;else if(E[q]!==pv&&E[q]!=='x'){E[q]='x';out+='M'+q}})})});
+  return PLN=out;
+}
 function provD(f){var d='';(f.r||[]).forEach(function(r){d+='M'+r.map(function(p){return px(p[0]).toFixed(1)+' '+py(p[1]).toFixed(1)}).join('L')+'Z'});return d}
 var MLAB=null;
 function muniLabels(){
@@ -782,7 +786,7 @@ function drawBase(){
     h+='<path class="land" d="M'+OUTLINE.map(function(p){return px(p[0]).toFixed(1)+' '+py(p[1]).toFixed(1)}).join('L')+'Z"/>'+
       '<ellipse class="land" cx="'+px(126.55)+'" cy="'+py(33.38)+'" rx="32" ry="17"/><ellipse class="land" cx="'+px(130.87)+'" cy="'+py(37.5)+'" rx="4" ry="3"/>';
   }
-  if(P&&P.length&&mu.length){P.forEach(function(f){h+='<path class="pline" d="'+provD(f)+'"/>'})}
+  if(mu.length)h+='<path class="pline" d="'+provLines()+'"/>'
   $('#base').innerHTML=h;
 }
 /* 지도: 연습장·식당 레이어 — 좌표가 있는 곳은 정확한 위치, 없는 곳은 시·군 단위로 묶어 표시 */
@@ -1045,15 +1049,15 @@ function cleanRound(r,photos){
   if(!r||typeof r.id!=='string'||!BY[r.cid])return null;
   var h=null;if(Array.isArray(r.holes)&&r.holes.length===18){h=r.holes.map(function(v){return nn(v,1,20)});if(!h.some(function(v){return v}))h=null}
   var pr=null;if(Array.isArray(r.pars)&&r.pars.length===18){pr=r.pars.map(function(v){return nn(v,3,6)||4})}
-  return {id:r.id.slice(0,32),cid:r.cid,pt:nn(r.pt,1,9e12),pars:pr,date:/^\d{4}-\d\d-\d\d$/.test(r.date||'')?r.date:TODAY,par:nn(r.par,27,80)||72,total:nn(r.total,1,300),holes:h,putts:nn(r.putts,1,150),
+  return {id:r.id.slice(0,32),cid:r.cid,pt:nn(r.pt,1,9e12),u:nn(r.u,1,9e12),pars:pr,date:/^\d{4}-\d\d-\d\d$/.test(r.date||'')?r.date:TODAY,par:nn(r.par,27,80)||72,total:nn(r.total,1,300),holes:h,putts:nn(r.putts,1,150),
     partners:String(r.partners||'').slice(0,60),mates:(Array.isArray(r.mates)?r.mates:[]).map(function(m){return m&&typeof m==='object'?{n:String(m.n||'').trim().slice(0,12),s:nn(m.s,1,300)}:null}).filter(function(m){return m&&m.n}).slice(0,3),cost:nn(r.cost,1,3000000),memo:String(r.memo||'').slice(0,400),
     photos:photos?(Array.isArray(r.photos)?r.photos:[]).filter(function(x){return typeof x==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(x)}).slice(0,3):[]};
 }
 function mergeIn(d,withPhotos){
   if(!d||typeof d!=='object')return 0;var n=0,have={};
   Object.keys(d.del||{}).forEach(function(k){S.del[k]=1});
-  S.rounds.forEach(function(r){have[r.id]=1});
-  (Array.isArray(d.rounds)?d.rounds:[]).forEach(function(x){var r=cleanRound(x,withPhotos);if(!r||have[r.id]||S.del[r.id])return;S.rounds.push(r);have[r.id]=1;n++});
+  S.rounds.forEach(function(r){have[r.id]=r});
+  (Array.isArray(d.rounds)?d.rounds:[]).forEach(function(x){var r=cleanRound(x,withPhotos);if(!r||S.del[r.id])return;var o=have[r.id];if(o){if((r.u||0)>(o.u||0)){if(!withPhotos||!r.photos.length){r.photos=o.photos||[];r.pt=o.pt||r.pt}S.rounds[S.rounds.indexOf(o)]=r;have[r.id]=r;n++}return}S.rounds.push(r);have[r.id]=r;n++});
   S.rounds=S.rounds.filter(function(r){return !S.del[r.id]});
   ['fav','rate','memo'].forEach(function(k){var rm=d[k];if(!rm||typeof rm!=='object')return;Object.keys(rm).forEach(function(i){if(BY[i]&&!(i in S[k])){S[k][i]=rm[i];n++}})});
   S.rounds.sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
@@ -1085,6 +1089,17 @@ function matesHTML(r){
   var all=(r.total?[{n:'나',s:r.total}]:[]).concat(ms),sc=all.filter(function(m){return m.s}),lo=sc.length>1?Math.min.apply(null,sc.map(function(m){return m.s})):0;
   return '<div class="rmates">'+all.map(function(m){return '<span'+(m.s&&m.s===lo?' class="top"':'')+'>'+esc(m.n)+(m.s?' <b>'+m.s+'</b>':'')+'</span>'}).join('')+'</div>';
 }
+/* 저장한 기록에 사진 추가 (라운드당 3장) */
+document.addEventListener('change',function(e){
+  var f=e.target.closest&&e.target.closest('[data-addph]');if(!f)return;
+  var r=S.rounds.filter(function(x){return x.id===f.getAttribute('data-addph')})[0];if(!r)return;
+  var old=(r.photos||[]).slice(),fs=Array.prototype.slice.call(f.files,0,3-old.length),left=fs.length,add=[];if(!left)return;f.disabled=true;
+  fs.forEach(function(x,i){shrink(x,function(u){add[i]=u;if(--left)return;add=add.filter(Boolean);
+    if(!add.length){f.disabled=false;f.value='';toast('사진을 읽지 못했어요');return}
+    var opt=r.pt;r.photos=old.concat(add);r.pt=Date.now();
+    if(save())toast('사진을 추가했어요');else{r.photos=old;r.pt=opt;save();toast('저장 공간이 부족해 사진을 추가하지 못했어요')}
+    var box=f.closest('.rv');if(box&&box.isConnected){var t=document.createElement('div');t.innerHTML=roundHTML(r,!!box.querySelector('b + a[data-id]'));box.replaceWith(t.firstChild)}
+    if(/^(log|mymap)$/.test(current()))render()})})});
 function roundHTML(r,withName){
   var c=BY[r.cid]||{name:'(목록에 없는 골프장)'};
   return '<div class="rv" data-rid="'+esc(r.id)+'"><b>'+esc(r.date)+'</b>'+(withName?' · <a href="javascript:void(0)" data-id="'+esc(r.cid)+'">'+esc(c.name)+'</a>':'')+
@@ -1092,7 +1107,8 @@ function roundHTML(r,withName){
    (r.holes?'<div class="small">전반 '+s9(r.holes,0)+' · 후반 '+s9(r.holes,9)+'</div>'+cardTbl(r):'')+
    matesHTML(r)+(r.cost?'<div class="small">1인 비용 '+r.cost.toLocaleString('ko-KR')+'원</div>':'')+(r.memo?'<div class="small">'+esc(r.memo)+'</div>':'')+
    ((r.photos&&r.photos.length)?'<div class="rph">'+r.photos.map(function(p){return '<img src="'+esc(p)+'" alt="라운딩 사진">'}).join('')+'</div>':'')+
-   '<div style="margin-top:6px"><button class="rdel" data-rdel="'+esc(r.id)+'">삭제</button></div></div>';
+   ((r.photos||[]).length<3?'<label class="b2 mga">'+ms('add_a_photo')+'사진 추가<input type="file" accept="image/*" multiple data-addph="'+esc(r.id)+'"></label>':'')+
+   '<div class="ract"><button class="rdel red" data-redit="'+esc(r.id)+'">수정</button><button class="rdel" data-rdel="'+esc(r.id)+'">삭제</button></div></div>';
 }
 function formHTML(){
   var hs='';for(var i=0;i<18;i++)hs+=(i===0?'<div class="hsl">전반 (1~9번 홀)</div>':i===9?'<div class="hsl">후반 (10~18번 홀)</div>':'')+'<input class="hs" type="number" inputmode="numeric" min="1" max="20" data-h="'+i+'" aria-label="'+(i+1)+'번 홀 타수">';
@@ -1112,20 +1128,39 @@ function roundsBlock(c){
    '<button class="btn" id="rnew">+ 라운딩 기록하기</button><div id="rform" hidden style="margin-top:8px">'+formHTML()+'</div>'+l.map(function(r){return roundHTML(r,false)}).join('')+'</div>';
 }
 function shrink(f,cb){try{var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,720/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);cb(cv.toDataURL('image/jpeg',0.65))};im.onerror=function(){cb(null)};im.src=fr.result};fr.onerror=function(){cb(null)};fr.readAsDataURL(f)}catch(e){cb(null)}}
-function bindRounds(root,cid,after){
+function bindRounds(root,cid,after,ed){
   var nb=$('#rnew',root);if(!$('#rsave',root))return;PH=[];
   if(nb)nb.addEventListener('click',function(){var f=$('#rform',root);f.hidden=!f.hidden});
   $$('.hs[data-h]',root).forEach(function(i){i.addEventListener('input',function(){var s=0,n=0;$$('.hs[data-h]',root).forEach(function(x){var v=+x.value;if(v>0){s+=v;n++}});if(n)$('#rtot',root).value=s})});
   $$('.hp',root).forEach(function(i){i.addEventListener('input',function(){var s=0;$$('.hp',root).forEach(function(x){s+=(+x.value>=3&&+x.value<=6)?+x.value:4});$('#rpar',root).value=s})});
-  var pf=$('#rph',root);pf.addEventListener('change',function(){PH=[];var pv=$('#rphv',root);pv.innerHTML='';Array.prototype.slice.call(pf.files,0,3).forEach(function(f){shrink(f,function(u){if(!u)return;PH.push(u);var im=document.createElement('img');im.src=u;pv.appendChild(im)})})});
+  /* 고른 사진: 이어서 더 고를 수 있고 한 장씩 뺄 수 있음 */
+  var pf=$('#rph',root),pv=$('#rphv',root),newPh=false;
+  function thumbs(){pv.innerHTML=PH.map(function(u,i){return '<span class="pht"><img src="'+esc(u)+'" alt="고른 사진 '+(i+1)+'"><button type="button" data-phx="'+i+'" aria-label="사진 '+(i+1)+' 빼기">×</button></span>'}).join('');pf.disabled=PH.length>=3}
+  pv.addEventListener('click',function(e){var b=e.target.closest('[data-phx]');if(!b)return;e.stopPropagation();PH.splice(+b.getAttribute('data-phx'),1);thumbs()});
+  pf.addEventListener('change',function(){var fs=Array.prototype.slice.call(pf.files,0,3-PH.length),left=fs.length,add=[];if(!left)return;
+    fs.forEach(function(f,i){shrink(f,function(u){add[i]=u;if(--left)return;add=add.filter(Boolean);if(add.length)newPh=true;else toast('사진을 읽지 못했어요');PH=PH.concat(add).slice(0,3);pf.value='';thumbs()})})});
+  if(ed){
+    var set=function(q,v){$(q,root).value=v||''},ms0=(ed.mates||[]).length?ed.mates:String(ed.partners||'').split(',').map(function(n){return {n:n.trim(),s:0}}).filter(function(m){return m.n});
+    set('#rdate',ed.date);set('#rtot',ed.total);set('#rcost',ed.cost);set('#rpar',ed.par||72);set('#rput',ed.putts);set('#rmemo',ed.memo);
+    $$('.rmt',root).forEach(function(x,i){var m=ms0[i];if(m){$('.rmn',x).value=m.n;$('.rms',x).value=m.s||''}});
+    if(ed.holes)$$('.hs[data-h]',root).forEach(function(x,i){x.value=ed.holes[i]||''});
+    if(ed.pars)$$('.hp',root).forEach(function(x,i){x.value=ed.pars[i]||4});
+    if(ed.holes||ed.putts||ed.memo)$('.rf details',root).open=true;
+    PH=(ed.photos||[]).slice();thumbs();$('#rsave',root).textContent='수정한 내용 저장하기';
+  }
   $('#rsave',root).addEventListener('click',function(){
     var d=$('#rdate',root).value;if(!/^\d{4}-\d\d-\d\d$/.test(d)){toast('날짜를 입력하세요');return}
     if(d>TODAY){toast('오늘 이후 날짜는 기록할 수 없어요');return}
     var rcid=typeof cid==='function'?cid():cid;if(!BY[rcid]){toast('골프장을 목록에서 골라 주세요');return}
     var mates=$$('.rmt',root).map(function(x){return {n:$('.rmn',x).value,s:$('.rms',x).value}});
     var holes=$$('.hs[data-h]',root).map(function(x){return nn(x.value,1,20)}),pars=$$('.hp',root).map(function(x){return nn(x.value,3,6)||4});
-    var r=cleanRound({id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),cid:rcid,date:d,par:$('#rpar',root).value,total:$('#rtot',root).value,holes:holes,pars:pars,putts:$('#rput',root).value,partners:mates.map(function(m){return m.n.trim()}).filter(Boolean).join(', '),mates:mates,cost:$('#rcost',root).value,memo:$('#rmemo',root).value,photos:PH.slice()},true);
+    var r=cleanRound({id:ed?ed.id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),pt:ed?(newPh?Date.now():ed.pt||((ed.photos||[]).length?photoAt(ed):0)):0,u:ed?Date.now():0,cid:rcid,date:d,par:$('#rpar',root).value,total:$('#rtot',root).value,holes:holes,pars:pars,putts:$('#rput',root).value,partners:mates.map(function(m){return m.n.trim()}).filter(Boolean).join(', '),mates:mates,cost:$('#rcost',root).value,memo:$('#rmemo',root).value,photos:PH.slice()},true);
     if(!r){toast('기록을 만들지 못했어요');return}
+    if(ed){
+      var at=S.rounds.map(function(x){return x.id}).indexOf(ed.id);if(at<0){toast('이미 삭제한 기록이에요');return}
+      var was=S.rounds.slice();S.rounds[at]=r;S.rounds.sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
+      if(!save()){S.rounds=was;save();toast('저장 공간이 부족해 수정하지 못했어요. 사진을 줄여 주세요');return}
+      toast('기록을 수정했어요');PH=[];after();return}
     S.rounds.unshift(r);S.rounds.sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
     if(save())toast('라운딩 기록을 저장했어요');
     else{r.photos=[];if(save())toast('저장 공간이 부족해 사진 없이 저장했어요');else toast('저장 공간이 부족해요. 마이페이지에서 백업 파일을 받아 두세요')}
@@ -1696,6 +1731,7 @@ document.addEventListener('click',function(e){
   if(e.target.closest('[data-close]')){closeSheet();return}
   var lg=e.target.closest('[data-log]');if(lg){openLog(lg.getAttribute('data-log'));return}
   var cm=e.target.closest('[data-cmp]');if(cm){var cc=BY[cm.getAttribute('data-cmp')];C.region={};C.city='';C.tr={};C.cap=0;C.tl=0;C.fav=false;C.near=cc.id;closeSheet();if(location.hash==='#compare')render();else location.hash='#compare';return}
+  var re=e.target.closest('[data-redit]');if(re){var er=S.rounds.filter(function(r){return r.id===re.getAttribute('data-redit')})[0];if(er)openLog(er.cid,{r:er,back:!!$('#rnew',$('#sheet'))&&!$('#overlay').hidden});return}
   var dl=e.target.closest('[data-rdel]');
   if(dl){if(dl.getAttribute('data-arm')!=='1'){dl.setAttribute('data-arm','1');dl.textContent='한 번 더 누르면 삭제';setTimeout(function(){if(dl.isConnected){dl.removeAttribute('data-arm');dl.textContent='삭제'}},3000);return}
     var rid=dl.getAttribute('data-rdel'),rr=S.rounds.filter(function(r){return r.id===rid})[0];S.rounds=S.rounds.filter(function(r){return r.id!==rid});S.del[rid]=1;save();toast('삭제했어요');
