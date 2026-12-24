@@ -423,11 +423,16 @@ function kInit(){
   var el=document.getElementById('kmap');if(!el)return;
   K.map=new kakao.maps.Map(el,{center:new kakao.maps.LatLng(37.4,127.1),level:9});
   K.map.setMaxLevel(13);
-  K.cl=new kakao.maps.MarkerClusterer({map:K.map,averageCenter:true,minLevel:11,gridSize:60,minClusterSize:3,
+  K.cl=new kakao.maps.MarkerClusterer({map:K.map,averageCenter:true,minLevel:11,disableClickZoom:true,gridSize:60,minClusterSize:3,
     styles:[{width:'38px',height:'38px',background:'#00652C',borderRadius:'19px',color:'#fff',textAlign:'center',fontWeight:'700',lineHeight:'38px',fontSize:'13px',border:'2px solid #fff'},
             {width:'46px',height:'46px',background:'#00652C',borderRadius:'23px',color:'#fff',textAlign:'center',fontWeight:'700',lineHeight:'46px',fontSize:'14px',border:'2px solid #fff'},
             {width:'56px',height:'56px',background:'#00652C',borderRadius:'28px',color:'#fff',textAlign:'center',fontWeight:'800',lineHeight:'56px',fontSize:'15px',border:'2px solid #fff'}],
     calculator:[10,40]});
+  /* 숫자 원을 누르면: 12곳 이하는 바로 낱개로, 더 많으면 두 단계 이상 확대 */
+  kakao.maps.event.addListener(K.cl,'clusterclick',function(g){
+    var n=g.getMarkers().length,c=g.getCenter(),was=K.map.getLevel();K.map.setBounds(g.getBounds(),120,40,60,40);
+    var lv=K.map.getLevel(),to=Math.max(1,n<=12?Math.min(lv,10):Math.min(lv,was-2));
+    if(to!==lv){K.map.setLevel(to);K.map.setCenter(c)}});
   kakao.maps.event.addListener(K.map,'idle',kLabels);
   kakao.maps.event.addListener(K.map,'click',function(){M.sel=null;kLabels();fcard()});
   var zi=$('#zin'),zo=$('#zout'),zr=$('#zrs'),zf=$('#zfs');
