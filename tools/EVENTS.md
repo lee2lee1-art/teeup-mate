@@ -6,6 +6,7 @@
 2. 대기열(`items`)을 읽고 간추린 결과를 `.sync/events-draft.json`에 쓴다. 대기열이 비었으면 3은 건너뛴다.
 3. `node tools/events.mjs apply .sync/events-draft.json` 뒤 draft 파일 삭제
 4. `node tools/events.mjs prune` (끝난 이벤트 정리)
+5. `tools/events-deploy.sh` (이벤트 파일만 검사해서 배포. 시작 전에는 `tools/events-deploy.sh sync`)
 
 ## 간추리는 규칙
 
