@@ -73,7 +73,8 @@ function activeNotices(c){
   return (r.events||[]).concat(r.notices||[]).filter(function(e){var to=e.to||X[c.id+'|'+e.title];return e.title&&(!to||to>=TODAY)});
 }
 var TRAITS=[['public','대중제','--c-public'],['member','회원제','--c-member'],['nine','9홀 이하','--c-nine'],['par3','파3','--c-par3'],['other','기타','--c-unknown'],['mil','군 체력단련장','--c-mil']];
-function fillVar(c){return c.tr.mil?'--c-mil':c.tr.public?'--c-public':c.tr.member?'--c-member':c.tr.par3?'--c-par3':'--c-unknown'}
+/* 지도 원 색: 밝은 주황은 다녀온 곳에만 씀 (파3는 그 밖의 골프장과 같은 회색) */
+function fillVar(c){return c.tr.mil?'--c-mil':c.tr.public?'--c-public':c.tr.member?'--c-member':'--c-unknown'}
 
 /* ---------- 공통 ---------- */
 function toast(m){
@@ -424,9 +425,9 @@ function kInit(){
   K.map=new kakao.maps.Map(el,{center:new kakao.maps.LatLng(37.4,127.1),level:9});
   K.map.setMaxLevel(13);
   K.cl=new kakao.maps.MarkerClusterer({map:K.map,averageCenter:true,minLevel:11,disableClickZoom:true,gridSize:60,minClusterSize:3,
-    styles:[{width:'38px',height:'38px',background:'#00652C',borderRadius:'19px',color:'#fff',textAlign:'center',fontWeight:'700',lineHeight:'38px',fontSize:'13px',border:'2px solid #fff'},
-            {width:'46px',height:'46px',background:'#00652C',borderRadius:'23px',color:'#fff',textAlign:'center',fontWeight:'700',lineHeight:'46px',fontSize:'14px',border:'2px solid #fff'},
-            {width:'56px',height:'56px',background:'#00652C',borderRadius:'28px',color:'#fff',textAlign:'center',fontWeight:'800',lineHeight:'56px',fontSize:'15px',border:'2px solid #fff'}],
+    styles:[{width:'38px',height:'38px',background:'#fff',borderRadius:'19px',color:'#00652C',textAlign:'center',fontWeight:'700',lineHeight:'34px',fontSize:'13px',boxSizing:'border-box',border:'2px solid #00652C'},
+            {width:'46px',height:'46px',background:'#fff',borderRadius:'23px',color:'#00652C',textAlign:'center',fontWeight:'700',lineHeight:'42px',fontSize:'14px',boxSizing:'border-box',border:'2px solid #00652C'},
+            {width:'56px',height:'56px',background:'#fff',borderRadius:'28px',color:'#00652C',textAlign:'center',fontWeight:'800',lineHeight:'52px',fontSize:'15px',boxSizing:'border-box',border:'2px solid #00652C'}],
     calculator:[10,40]});
   /* 숫자 원을 누르면: 12곳 이하는 바로 낱개로, 더 많으면 두 단계 이상 확대 */
   kakao.maps.event.addListener(K.cl,'clusterclick',function(g){
@@ -521,7 +522,7 @@ function viewFind(){
   main.innerHTML='<section class="fd" aria-label="전국 골프장 지도"><div class="mapwrap">'+(K.ok?'<div id="kmap" style="width:100%;height:100%"></div>':'<svg id="svg" viewBox="0 0 '+W+' '+HH+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="대한민국 골프장 지도"><g id="vp"><g id="base"></g><g id="dyn"></g></g></svg>')+'<div class="maptip" id="tip" hidden></div></div>'+
   '<header class="ftb"><div class="fsr">'+ms('search')+'<input id="msq" type="search" placeholder="지역, 골프장 이름 검색 (예: 용인, 여주)" aria-label="골프장 검색" autocomplete="off"><button id="fmenu" aria-label="TeeupMate 전체 메뉴">TeeupMate</button></div><div class="msr" id="msr" hidden></div>'+
   '<div class="fch scrollx" role="group" aria-label="골프장 필터"><button data-fc="rg"></button><button data-fc="cap">그린피 20만↓</button><button data-fc="tl">'+ms('directions_car')+'1시간 이내</button><button data-fc="vis">방문한 곳만</button><button data-fc="ev">이벤트</button><button data-fc="fav">즐겨찾기</button><button data-fc="more">'+ms('tune')+'유형</button><button data-fc="list">목록</button></div></header>'+
-  '<div class="fbot"><div class="fctl"><button id="zin" aria-label="확대">'+ms('add')+'</button><button id="zout" aria-label="축소">'+ms('remove')+'</button><button id="floc" aria-label="현재 위치로 이동">'+ms('my_location')+'</button></div><div id="mprev" hidden></div></div></section>';
+  '<div class="fbot"><div class="frow"><div class="flg" role="note" aria-label="지도 색 설명"><span><i style="background:var(--c-public)"></i>대중제</span><span><i style="background:var(--c-member)"></i>회원제</span><span><i style="background:var(--org2)"></i>다녀온 곳</span></div><div class="fctl"><button id="zin" aria-label="확대">'+ms('add')+'</button><button id="zout" aria-label="축소">'+ms('remove')+'</button><button id="floc" aria-label="현재 위치로 이동">'+ms('my_location')+'</button></div></div><div id="mprev" hidden></div></div></section>';
   function chips(){
     var rl=rgList(M.rg),n=0;for(var k in M.tr)if(M.tr[k])n++;
     $$('[data-fc]',main).forEach(function(b){var k=b.getAttribute('data-fc'),on=k==='rg'?rl.length>0:k==='cap'?!!M.cap:k==='tl'?!!M.tl:k==='more'?n>0:k==='list'?false:!!M[k];
