@@ -755,15 +755,15 @@ function drawMap(){
     var x=px(c.pt[1]),y=py(c.pt[0]);if(x<X0-20/k||x>X1+20/k||y<Y0-20/k||y>Y1+20/k)return;
     vis.push(c);var key=(c.id===M.sel||(c.grp&&c.grp.some(function(z){return z.id===M.sel})))?'sel':Math.floor(x/cell)+','+Math.floor(y/cell),g=grid[key]||(grid[key]={x:0,y:0,l:[],n:0});g.x+=x;g.y+=y;g.l.push(c);g.n+=(c.grp?c.grp.length:1);
   });
-  var singles=[],labs=[];
+  var singles=[],labs=[],open=k>=11||vis.length<=25; /* 화면 안에 25곳 이하면 묶지 않고 낱개로 */
   Object.keys(grid).forEach(function(key){
     var g=grid[key],m=g.l.length,n=g.n,x=g.x/m,y=g.y/m;
-    if(m===1||k>=11){g.l.forEach(function(c){singles.push(c)});return}
+    if(m===1||open){g.l.forEach(function(c){singles.push(c)});return}
     var r=(12+Math.min(14,Math.sqrt(n)*2.6))/k;HIT.push({x:x,y:y,t:'cl',ids:g.l.map(function(c){return c.id}),r:r});
     var sel=g.l.some(function(c){return c.id===M.sel});
     h+='<g class="clg" data-cl="'+g.l.map(function(c){return c.id}).join(',')+'"><circle class="cl'+(sel?' sel':'')+'" cx="'+x+'" cy="'+y+'" r="'+r+'" style="stroke-width:'+(2.5/k)+'px"/><text class="cln" x="'+x+'" y="'+(y+4.2/k)+'" style="font-size:'+(12/k)+'px">'+n+'</text></g>';
   });
-  var u=1/(k*s1),placed=[],top='';
+  var u=1/(k*s1),placed=HIT.filter(function(q){return q.t==='cl'}).map(function(q){return [q.x,q.y,2*q.r/u]}),top=''; /* 이름표가 숫자 원을 가리지 않게 */
   function wt(c){return (c.id===M.sel||(c.grp&&c.grp.some(function(x){return x.id===M.sel}))?4:0)+(VISM[c.id]?2:0)+(wdLow(c)!=null?1:0)}
   singles.sort(function(a,b){return wt(b)-wt(a)});
   singles.forEach(function(c){
@@ -793,6 +793,13 @@ function animTo(k,tx,ty){
 }
 var _af=0;
 function applyView(){if(kOn()){kReset();return}clampView();if(_af)return;_af=requestAnimationFrame(function(){_af=0;drawMap()})}
+/* 숫자 원을 누르면 그 안의 골프장이 낱개로 보일 만큼 확대 */
+function openCl(ids){
+  var pts=ids.map(function(i){return BY[i].pt}),xs=pts.map(function(p){return px(p[1])}),ys=pts.map(function(p){return py(p[0])});
+  var x0=Math.min.apply(0,xs),x1=Math.max.apply(0,xs),y0=Math.min.apply(0,ys),y1=Math.max.apply(0,ys);
+  var k=Math.min(W*.6/Math.max(x1-x0,1),HH*.5/Math.max(y1-y0,1));k=Math.max(11,M.V.k*1.6,Math.min(24,k));k=Math.min(ZMAX,k);
+  animTo(k,W/2-k*(x0+x1)/2,HH/2-k*(y0+y1)/2);
+}
 function fitTo(pts){if(kOn()){kFit(pts);return}
   if(!pts.length){toast('표시할 골프장이 없어요');return}
   var xs=pts.map(function(p){return px(p[1])}),ys=pts.map(function(p){return py(p[0])});
@@ -830,7 +837,8 @@ function bindMap(){
   function tap(e){
     var p=sp(e),V=M.V,s1=svg.getScreenCTM().a,best=null,bd=1e9;
     (M.hit||[]).forEach(function(h){var dx=V.tx+V.k*h.x-p.x,dy=V.ty+V.k*h.y-p.y,d=Math.hypot(dx,dy),tol=Math.max(h.r*V.k,20/s1);if(h.hw){d=Math.abs(dx)<=h.hw*V.k&&Math.abs(dy)<=h.hh*V.k?0:1e9}if(d<=tol&&d<bd){bd=d;best=h}});
-    if(best){if(best.t==='pc'){M.psel=M.psel===best.key?null:best.key;drawMap()}else if(best.t==='pp'){openPlace(best.id)}else if(best.t==='cl'){fitTo(best.ids.map(function(i){return BY[i].pt}))}else selectPin(best.id,false);return}
+    (M.hit||[]).forEach(function(h){if(h.t==='cl'&&Math.hypot(V.tx+V.k*h.x-p.x,V.ty+V.k*h.y-p.y)<=h.r*V.k)best=h});
+    if(best){if(best.t==='pc'){M.psel=M.psel===best.key?null:best.key;drawMap()}else if(best.t==='pp'){openPlace(best.id)}else if(best.t==='cl'){openCl(best.ids)}else selectPin(best.id,false);return}
     if(M.psel){M.psel=null;drawMap();return}
     if(M.sel){fsel(null)}
   }
