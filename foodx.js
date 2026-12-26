@@ -91,4 +91,6 @@ window.FOODX["g2684"] = {"open":"07:00","src":"Google 지도 정보","checked":"
 window.FOODX["g2761"] = {"open":"09:30","src":"Google 지도 정보","checked":"2026-12-25"}; // 선운회관
 window.FOODX["g2787"] = {"open":"10:00","src":"Google 지도 정보","checked":"2026-12-25"}; // 남도설렁탕
 window.FOODX["g2834"] = {"open":"08:30","src":"Google 지도 정보","checked":"2026-12-25"}; // 가시식당
-window.FOODX_CHECKED = '2026-12-25';
+window.FOODX["g2859"] = {"open":"06:00","src":"Google 지도 정보","checked":"2026-12-26"}; // 물영아리 휴게소
+window.FOODX["g2849"] = {"open":"08:00","src":"Google 지도 정보","checked":"2026-12-26"}; // 해장살롱 중문직영점
+window.FOODX_CHECKED = '2026-12-26';
