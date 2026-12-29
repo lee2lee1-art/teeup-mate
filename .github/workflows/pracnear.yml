@@ -1,4 +1,4 @@
-name: 주변 연습장 자동 계산
+name: 공공데이터 자동 계산 (주변 연습장·골프장 인허가)
 
 on:
   workflow_dispatch:
@@ -23,13 +23,15 @@ jobs:
           node-version: '20'
       - name: 공공데이터로 주변 연습장 계산
         run: node tools/pracnear.mjs
+      - name: 골프장 인허가 자료 받기
+        run: node tools/regcourses.mjs
       - name: 문법 확인
         run: node --check pracreg.js
       - name: 바뀌었으면 저장
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pracreg.js
+          git add pracreg.js regcourses.json
           if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
           git commit -m "주변 연습장 자동 계산 $(TZ=Asia/Seoul date +%F)"
           git pull --rebase
