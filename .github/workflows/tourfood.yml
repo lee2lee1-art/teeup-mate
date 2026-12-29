@@ -1,0 +1,41 @@
+name: 골프장 주변 식당 자동 수집 (관광공사 자료)
+
+on:
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: '이번에 부를 최대 횟수'
+        required: false
+        default: '900'
+  schedule:
+    - cron: '41 17 * * *'   # 매일 02:41 (한국 시간) — 하루 호출 한도 안에서 이어서 수집
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tourfood
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 관광공사 자료로 주변 식당·골퍼 정보 수집
+        env:
+          BUDGET: ${{ github.event.inputs.budget || '900' }}
+        run: node tools/tourfood.mjs
+      - name: 바뀌었으면 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tourfood.json
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -m "주변 식당 자동 수집 $(TZ=Asia/Seoul date +%F)"
+          git pull --rebase
+          git push
