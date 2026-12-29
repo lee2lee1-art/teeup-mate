@@ -1,7 +1,7 @@
 // 행정안전부 '생활_골프연습장업' 인허가 정보 전체를 쪽 단위로 내려줌 (주변 연습장 일괄 계산용)
 // 인증키는 Vercel 환경변수 DATA_GO_KR_KEY 에만 두고, 응답에는 절대 넣지 않음.
 // 사용: /api/pracpage?page=1&rows=500   /api/pracpage?probe=1 (첫 항목의 필드 이름만)
-const BASE = 'https://apis.data.go.kr/1741000/golf_practice_ranges/info';
+const SETS = { prac: 'golf_practice_ranges', course: 'golf_courses' }; // 허용한 자료만 (골프연습장업·골프장업)
 
 module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -10,6 +10,7 @@ module.exports = async (req, res) => {
   const q = req.query || {};
   const page = Math.max(1, parseInt(q.page, 10) || 1);
   const rows = Math.min(1000, Math.max(1, parseInt(q.rows, 10) || 500));
+  const BASE = 'https://apis.data.go.kr/1741000/' + (SETS[q.set] || SETS.prac) + '/info';
   const p = new URLSearchParams({ serviceKey: key, pageNo: String(page), numOfRows: String(rows), returnType: 'json' });
   try {
     const r = await fetch(BASE + '?' + p.toString(), { headers: { accept: 'application/json' } });
