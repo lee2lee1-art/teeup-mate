@@ -11,7 +11,7 @@ import { to4326 } from './crs5174.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const API = process.env.PRAC_API || 'https://teeup-mate.vercel.app/api/pracpage';
-const RADIUS_KM = 10, MAX_PER_COURSE = 15, ROWS = 1000;
+const RADIUS_KM = 10, MAX_PER_COURSE = 15, ROWS = 100; // 공공데이터포털이 한 번에 100건까지만 줌
 
 function loadWindow(files) {
   const ctx = { window: {} }; vm.createContext(ctx);
@@ -51,7 +51,8 @@ const courses = [];
 const first = await getPage(1);
 const total = Number(first.total) || first.items.length;
 let rows = first.items;
-for (let p = 2; (p - 1) * ROWS < total; p++) rows = rows.concat((await getPage(p)).items);
+const per = first.items.length || ROWS;
+for (let p = 2; (p - 1) * per < total; p++) { const it = (await getPage(p)).items; if (!it.length) break; rows = rows.concat(it); }
 
 const stat = { total, fetched: rows.length, open: 0, filtered: 0, nocoord: 0, kept: 0 };
 const places = [], seen = new Set();
