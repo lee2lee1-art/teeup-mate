@@ -672,6 +672,7 @@ function openLog(cid,er){
   q.addEventListener('input',function(){cid='';var t=q.value.replace(/\s+/g,'').toLowerCase();if(t.length<2){o.hidden=true;return}
     o.innerHTML=ALL.filter(function(x){return x.name.replace(/\s+/g,'').toLowerCase().indexOf(t)>=0}).slice(0,6).map(function(x){return '<button data-rc="'+esc(x.id)+'"><strong>'+esc(x.name)+'</strong><small>'+esc(x.region+' '+x.city)+'</small></button>'}).join('')||'<div class="hint" style="padding:10px 14px;margin:0">일치하는 골프장이 없어요</div>';o.hidden=false});
   o.addEventListener('click',function(e){var b=e.target.closest('[data-rc]');if(!b)return;cid=b.getAttribute('data-rc');q.value=BY[cid].name;o.hidden=true});
+  sh.setCourse=function(id){cid=id;q.value=BY[id].name;o.hidden=true};
   bindRounds(sh,function(){return cid},function(){closeSheet();if(er&&er.back){openSheet(cid);return}LG.tab='log';if(er||/^(log|mymap)$/.test(current()))render();else location.hash='#log'},er&&er.r);
 }
 
@@ -1201,7 +1202,10 @@ function roundHTML(r,withName){
 function formHTML(){
   var hs='';for(var i=0;i<18;i++)hs+=(i===0?'<div class="hsl">전반 (1~9번 홀)</div>':i===9?'<div class="hsl">후반 (10~18번 홀)</div>':'')+'<input class="hs" type="number" inputmode="numeric" min="1" max="20" data-h="'+i+'" aria-label="'+(i+1)+'번 홀 타수">';
   var hp='';for(var j=0;j<18;j++)hp+=(j===0?'<div class="hsl">전반 파</div>':j===9?'<div class="hsl">후반 파</div>':'')+'<input class="hs hp" type="number" inputmode="numeric" min="3" max="6" value="4" data-p="'+j+'" aria-label="'+(j+1)+'번 홀 파">';
-  return '<div class="rf"><div class="r2"><label>날짜<input type="date" id="rdate" value="'+TODAY+'" max="'+TODAY+'"></label><label>내 스코어 (선택)<input type="number" id="rtot" inputmode="numeric" min="1" max="300"></label></div>'+
+  var web=/(^|\.)teeup-mate\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+  return '<div class="rf"><div class="scan">'+(web?'<label class="scanbtn">스코어카드 사진 불러오기<input type="file" id="scf" accept="image/*" hidden></label>':'')+
+   '<details class="scp"><summary>앱에서 공유·복사한 글 붙여넣기</summary><textarea id="sct" rows="4" aria-label="스코어 글"></textarea><button type="button" class="lnk" id="scgo">글에서 읽기</button></details>'+
+   '<p class="pnote" id="scmsg" aria-live="polite">'+(web?'스마트스코어·골프존 등의 스코어카드 캡처를 읽어 칸을 채워요. 사진은 이 기기 안에서만 읽어요. 처음에는 읽기 도구를 내려받느라 시간이 걸려요.':'스코어 글을 붙여넣으면 칸을 채워요. 사진 불러오기는 웹사이트에서 쓸 수 있어요.')+'</p></div><div class="r2"><label>날짜<input type="date" id="rdate" value="'+TODAY+'" max="'+TODAY+'"></label><label>내 스코어 (선택)<input type="number" id="rtot" inputmode="numeric" min="1" max="300"></label></div>'+
    '<label>사진 (선택, 최대 3장)<input type="file" id="rph" accept="image/*" multiple></label><div id="rphv" class="rph"></div>'+
    '<p class="pnote">사진은 이 기기에만 저장돼요. 기기를 바꾸기 전에 백업해 주세요. <button type="button" class="lnk" data-bk>백업 메뉴로 가기</button></p>'+
    '<details class="rd1"><summary>비용 · 동반자</summary><label>1인 총 비용 (원)<input type="number" id="rcost" inputmode="numeric" min="1" max="3000000" step="1000"></label>'+
@@ -1218,6 +1222,7 @@ function roundsBlock(c){
 }
 function shrink(f,cb){try{var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,720/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);cb(cv.toDataURL('image/jpeg',0.65))};im.onerror=function(){cb(null)};im.src=fr.result};fr.onerror=function(){cb(null)};fr.readAsDataURL(f)}catch(e){cb(null)}}
 function bindRounds(root,cid,after,ed){
+  if(typeof cid!=='function')root.setCourse=null;
   var nb=$('#rnew',root);if(!$('#rsave',root))return;PH=[];
   if(nb)nb.addEventListener('click',function(){var f=$('#rform',root);f.hidden=!f.hidden});
   $$('.hs[data-h]',root).forEach(function(i){i.addEventListener('input',function(){var s=0,n=0;$$('.hs[data-h]',root).forEach(function(x){var v=+x.value;if(v>0){s+=v;n++}});if(n)$('#rtot',root).value=s})});
@@ -1238,6 +1243,26 @@ function bindRounds(root,cid,after,ed){
     if(ed.holes||ed.putts||ed.memo)$('.rf .rd2',root).open=true;
     PH=(ed.photos||[]).slice();thumbs();$('#rsave',root).textContent='수정한 내용 저장하기';
   }
+  /* 스코어카드 불러오기: 읽은 값으로 칸만 채우고 저장은 직접 */
+  var msg=$('#scmsg',root);
+  function fill(text){
+    var r=TMScan.parse(text,ALL,TODAY),got=[];
+    if(r.date){$('#rdate',root).value=r.date;got.push('날짜')}
+    if(r.cid&&root.setCourse){root.setCourse(r.cid);got.push('골프장')}
+    if(r.holes.length){$$('.hs[data-h]',root).forEach(function(x,i){x.value=r.holes[i]||''});got.push(r.holes.length+'홀 타수')}
+    if(r.pars.length){$$('.hp',root).forEach(function(x,i){x.value=r.pars[i]||4});if(r.pars.length===18)$('#rpar',root).value=r.pars.reduce(function(a,b){return a+b},0)}
+    var tot=r.total||(r.holes.length?r.holes.reduce(function(a,b){return a+b},0):0);
+    if(tot){$('#rtot',root).value=tot;got.push('스코어 '+tot+'타')}
+    if(r.holes.length)$('.rf .rd2',root).open=true;
+    msg.textContent=got.length?'채운 항목: '+got.join(', ')+'. 저장하기 전에 꼭 맞는지 확인해 주세요.':'읽을 수 있는 내용을 찾지 못했어요. 직접 입력해 주세요.';
+  }
+  function scanFile(f){
+    msg.textContent='읽는 중이에요…';
+    TMScan.read(f,function(p){msg.textContent='읽는 중이에요… '+p+'%'}).then(function(t){if(msg.isConnected)fill(t)},function(){msg.textContent='사진을 읽지 못했어요. 인터넷 연결을 확인하거나 직접 입력해 주세요.'});
+  }
+  var sf=$('#scf',root);if(sf)sf.addEventListener('change',function(){var f=sf.files[0];sf.value='';if(f)scanFile(f)});
+  $('#scgo',root).addEventListener('click',function(){fill($('#sct',root).value)});
+  root.scanFile=scanFile;root.scanText=function(t){$('#sct',root).value=t;fill(t)};
   $('#rsave',root).addEventListener('click',function(){
     var d=$('#rdate',root).value;if(!/^\d{4}-\d\d-\d\d$/.test(d)){toast('날짜를 입력하세요');return}
     if(d>TODAY){toast('오늘 이후 날짜는 기록할 수 없어요');return}
@@ -1854,4 +1879,13 @@ document.addEventListener('click',function(e){
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){legendOpen(false);closeSheet()}});
 window.addEventListener('hashchange',function(){closeSheet();render()});
 render();
+/* 안드로이드 홈 화면 앱에서 '공유'로 받은 사진·글 (sw.js가 잠시 담아 둠) */
+if(/[?&]shared=1/.test(location.search)&&window.caches){
+  try{history.replaceState(null,'',location.pathname+'#log')}catch(e){}
+  caches.open('tm-share').then(function(c){
+    return Promise.all([c.match('/shared-image'),c.match('/shared-text')]).then(function(r){
+      return Promise.all([r[0]&&r[0].blob(),r[1]&&r[1].text()]).then(function(v){
+        c.delete('/shared-image');c.delete('/shared-text');if(!v[0]&&!v[1])return;
+        render();openLog('');var sh=$('#sheet');if(v[0])sh.scanFile(v[0]);else sh.scanText(v[1])})})}).catch(function(){toast('공유한 내용을 읽지 못했어요')});
+}
 })();
