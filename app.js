@@ -408,7 +408,7 @@ var K={ok:false,map:null,cl:null};
   if(!/(^|\.)teeup-mate\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname))return;
   var sc=document.createElement('script');
   sc.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+KMAP_KEY+'&autoload=false&libraries=clusterer';
-  sc.onload=function(){try{kakao.maps.load(function(){K.ok=true;if((current()==='map'||current()==='home'))render()})}catch(e){}};
+  sc.onload=function(){try{kakao.maps.load(function(){K.ok=true;if(/^(map|home|mymap)$/.test(current()))render()})}catch(e){}};
   document.head.appendChild(sc);
 })();
 function kOn(){return K.ok&&K.map&&document.getElementById('kmap')}
@@ -681,17 +681,17 @@ function viewMine(){
   var nv=Object.keys(V).length,pc=nv/ALL.length*100,ord=GG.map(function(x){return x[0]}).sort(function(a,b){return g[b].l.length-g[a].l.length}),nm={};GG.forEach(function(x){nm[x[0]]=x[1]});
   if(!MG.sel)MG.sel=nv?ord[0]:'';
   function fill(k){return k===MG.sel?'#15803D':g[k].l.length?'#C5E8CE':'#DAE6D7'}
-  var P=muniPaths(),mu=window.KRMUNI||[];
-  var svg='<svg id="mgs" viewBox="40 8 520 600" role="img" aria-label="지역별 방문 지도"><g id="mgv"><g>'+P.map(function(d,i){var k=ggMuni(mu[i]);return '<path class="gm" data-g="'+k+'" d="'+d+'" fill="'+fill(k)+'"/>'}).join('')+'</g>'+mgFills(P)+'<g>'+
+  var KK=!!(K.ok&&window.kakao&&kakao.maps),kmp=null,P=KK?[]:muniPaths(),mu=window.KRMUNI||[];
+  var svg=KK?'':'<svg id="mgs" viewBox="40 8 520 600" role="img" aria-label="지역별 방문 지도"><g id="mgv"><g>'+P.map(function(d,i){var k=ggMuni(mu[i]);return '<path class="gm" data-g="'+k+'" d="'+d+'" fill="'+fill(k)+'"/>'}).join('')+'</g>'+mgFills(P)+'<g>'+
    '<path class="gp" d="'+provLines()+'"/></g><g id="mgo"></g></g></svg>';
   main.innerHTML='<section class="st"><header class="sth"><div><h1>나의 골프 지도</h1></div><span class="tg mo">'+(pc?pc.toFixed(1):0)+'% 정복</span></header><div class="stm">'+
    '<section class="gs" aria-label="전국 방문 집계"><div><span>전국 골프장 방문</span>'+(nv?'<small>최다: '+nm[ord[0]]+'</small>':'')+'</div><p><b>'+nv+'</b><span>/ '+ALL.length+'곳 방문</span></p><i><u style="width:'+(nv?Math.max(1.5,pc):0)+'%"></u></i></section>'+
-   '<section class="gc" aria-label="지역별 방문 지도"><div class="gch"><h2>내 라운딩 지도</h2></div><div class="gcm">'+svg+'<div class="gzb"><button data-mz="in" aria-label="확대">'+ms('add')+'</button><button data-mz="out" aria-label="축소">'+ms('remove')+'</button><button data-mz="all" aria-label="전국 보기">'+ms('zoom_out_map')+'</button></div></div></section>'+
+   '<section class="gc" aria-label="지역별 방문 지도"><div class="gch"><h2>내 라운딩 지도</h2></div>'+(KK?'<div class="gcm gck"><div id="mkmap" role="img" aria-label="지역별 방문 지도"></div>':'<div class="gcm">'+svg)+'<div class="gzb"><button data-mz="in" aria-label="확대">'+ms('add')+'</button><button data-mz="out" aria-label="축소">'+ms('remove')+'</button><button data-mz="all" aria-label="전국 보기">'+ms('zoom_out_map')+'</button></div></div></section>'+
    '<h2 class="gh">지역별 방문 집계</h2>'+ord.map(function(k){var o=g[k],p=o.t?Math.round(o.l.length/o.t*100):0,ns=o.l.slice(0,3).map(function(c){return sname(c.name)}).join(', ');
      return '<button class="gr" data-gr="'+k+'"><span class="grh"><b>'+nm[k]+'</b><em>'+o.t+'곳 중 '+o.l.length+'곳 방문</em></span><i><u style="width:'+(o.l.length?Math.max(2,p):0)+'%"></u></i><small>'+(o.l.length?'방문율 '+p+'% · '+esc(ns)+(o.l.length>3?' 외 '+(o.l.length-3)+'곳':''):'아직 방문 전')+'</small></button>'}).join('')+'</div></section>';
   function mark(k,go){MG.sel=k;$$('.gm',main).forEach(function(p){p.setAttribute('fill',fill(p.getAttribute('data-g')))});$$('.gt',main).forEach(function(t){t.classList.toggle('on',t.getAttribute('data-gt')===k&&k!=='si'&&k!=='jj')});
-    $$('.gr',main).forEach(function(b){var on=b.getAttribute('data-gr')===k;b.classList.toggle('on',on);if(on&&go)b.scrollIntoView({behavior:'smooth',block:'center'})})}
-  mgBind(g,mark);mark(MG.sel);
+    $$('.gr',main).forEach(function(b){var on=b.getAttribute('data-gr')===k;b.classList.toggle('on',on);if(on&&go)b.scrollIntoView({behavior:'smooth',block:'center'})});if(kmp)kmp.paint()}
+  if(KK)kmp=mgKakao(g,mark);else mgBind(g,mark);mark(MG.sel);
   $$('.gr',main).forEach(function(b){b.addEventListener('click',function(){mark(b.getAttribute('data-gr'))})});
 }
 
@@ -764,6 +764,41 @@ function mgBind(g,mark){
   sv.addEventListener('dblclick',function(e){if(e.target.closest('.gm'))zoom(2,at(e))});
   $$('[data-mz]',main).forEach(function(b){b.addEventListener('click',function(){var z=b.getAttribute('data-mz');if(z==='all'){V={k:1,x:0,y:0};draw()}else zoom(z==='in'?1.8:1/1.8,[X+VW/2,Y+VH/2])})});
   draw();
+}
+/* 나의 골프 지도 (카카오맵): 다녀온 시·군은 초록색, 다녀온 골프장은 점이나 사진 핀. 겹치면 묶음 */
+function mgKakao(g,mark){
+  var km=kakao.maps,el=$('#mkmap');
+  function ll(a,b){return new km.LatLng(a,b)}
+  var map=new km.Map(el,{center:ll(36.0,127.8),level:13});map.setMaxLevel(13);
+  function all(){var b=new km.LatLngBounds();b.extend(ll(33.2,126.1));b.extend(ll(38.6,129.5));map.setBounds(b,8,8,8,8)}
+  var seen=visN(),done={};ALL.forEach(function(c){if(seen[c.id]){var i=muniOf(c);if(i>=0)done[i]=1}});
+  var polys=(window.KRMUNI||[]).map(function(f,i){
+    var path=(f.r||[]).map(function(s){var x=0,y=0;return s.split(';').map(function(t,ix){var q=t.split(',');x=ix?x+(+q[0]):+q[0];y=ix?y+(+q[1]):+q[1];return ll(y/1000,x/1000)})});
+    var k=ggMuni(f),p=new km.Polygon({map:map,path:path,strokeWeight:1,strokeColor:'#00652c',strokeOpacity:0,fillColor:'#15803D',fillOpacity:0});
+    km.event.addListener(p,'click',function(){mark(k,true)});return {p:p,k:k,i:i}});
+  function paint(){polys.forEach(function(o){var v=done[o.i],s=o.k===MG.sel;o.p.setOptions({fillOpacity:v?.5:s?.14:0,strokeOpacity:v?.9:s?.35:0})})}
+  var photo={};S.rounds.forEach(function(r){var ph=r.photos||[];if(!ph.length||!BY[r.cid])return;var t=photoAt(r),o=photo[r.cid];if(!o||t>o.t)photo[r.cid]={t:t,p:ph[ph.length-1]}});
+  var pts=ALL.filter(function(c){return c.pt&&seen[c.id]}),ovs=[];
+  function over(pos,node,z){var o=new km.CustomOverlay({position:pos,content:node,xAnchor:.5,yAnchor:.5,zIndex:z,clickable:true});o.setMap(map);ovs.push(o)}
+  function draw(){
+    ovs.forEach(function(o){o.setMap(null)});ovs=[];
+    var lv=map.getLevel(),pj=map.getProjection(),groups=[];
+    if(lv>=12)GG.forEach(function(x){var k=x[0],p=GLAB[k],d=document.createElement('button');d.type='button';d.className='klab';d.textContent=GSH[k]+' '+g[k].l.length+'/'+g[k].t;d.addEventListener('click',function(){mark(k,true)});over(ll(p[1],p[0]),d,1)});
+    pts.forEach(function(c){var q=pj.containerPointFromCoords(ll(c.pt[0],c.pt[1])),h=null;groups.forEach(function(o){if(!h&&Math.hypot(o.x-q.x,o.y-q.y)<44)h=o});if(h)h.l.push(c);else groups.push({x:q.x,y:q.y,l:[c]})});
+    groups.forEach(function(o){
+      var top=null;o.l.forEach(function(c){if(photo[c.id]&&(!top||photo[c.id].t>photo[top.id].t))top=c});
+      var c=top||o.l[0],n=o.l.length,d=document.createElement('button');d.type='button';d.className=top?'kpin':'kdot'+(n>1?' many':'');
+      d.setAttribute('aria-label',c.name+(n>1?' 외 '+(n-1)+'곳':'')+' 라운드 보기');
+      d.innerHTML=top?'<img src="'+esc(photo[c.id].p)+'" alt="">'+(n>1?'<b>'+n+'</b>':''):(n>1?String(n):'');
+      if(!top&&n===1&&lv<=9)d.innerHTML='<span>'+esc(sname(c.name))+'</span>';
+      d.addEventListener('click',function(){
+        if(n>1&&lv>5){var b=new km.LatLngBounds();o.l.forEach(function(x){b.extend(ll(x.pt[0],x.pt[1]))});map.setBounds(b,60,60,60,60);if(map.getLevel()>=lv)map.setLevel(lv-2,{anchor:ll(c.pt[0],c.pt[1])});return}
+        mgOpen([c.id].concat(o.l.filter(function(x){return x!==c}).map(function(x){return x.id})),'')});
+      over(ll(c.pt[0],c.pt[1]),d,5)});
+  }
+  $$('[data-mz]',main).forEach(function(b){b.addEventListener('click',function(){var z=b.getAttribute('data-mz');if(z==='all')all();else map.setLevel(Math.max(1,Math.min(13,map.getLevel()+(z==='in'?-1:1))))})});
+  all();km.event.addListener(map,'idle',draw);draw();
+  return {paint:paint};
 }
 /* 사진 보기: 그 골프장의 라운드별 사진 (추가는 라운드 기록에서) */
 function mgOpen(ids,title){
