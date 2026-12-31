@@ -1219,7 +1219,7 @@ function formHTML(){
   var hp='';for(var j=0;j<18;j++)hp+=(j===0?'<div class="hsl">전반 파</div>':j===9?'<div class="hsl">후반 파</div>':'')+'<input class="hs hp" type="number" inputmode="numeric" min="3" max="6" value="4" data-p="'+j+'" aria-label="'+(j+1)+'번 홀 파">';
   var web=/(^|\.)teeup-mate\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
   return '<div class="rf"><div class="scan">'+(web?'<label class="scanbtn">스코어카드 사진 불러오기<input type="file" id="scf" accept="image/*" hidden></label>':'')+
-   '<details class="scp"><summary>앱에서 공유·복사한 글 붙여넣기</summary><textarea id="sct" rows="4" aria-label="스코어 글"></textarea><button type="button" class="lnk" id="scgo">글에서 읽기</button></details>'+
+   '<details class="scp"><summary>글 붙여넣기 · 사진에서 읽은 글 보기</summary><textarea id="sct" rows="4" aria-label="스코어 글"></textarea><button type="button" class="lnk" id="scgo">글에서 읽기</button></details>'+
    '<p class="pnote" id="scmsg" aria-live="polite">'+(web?'스마트스코어·골프존 등의 스코어카드 캡처를 읽어 칸을 채워요. 사진은 이 기기 안에서만 읽어요. 처음에는 읽기 도구를 내려받느라 시간이 걸려요.':'스코어 글을 붙여넣으면 칸을 채워요. 사진 불러오기는 웹사이트에서 쓸 수 있어요.')+'</p></div><div class="r2"><label>날짜<input type="date" id="rdate" value="'+TODAY+'" max="'+TODAY+'"></label><label>내 스코어 (선택)<input type="number" id="rtot" inputmode="numeric" min="1" max="300"></label></div>'+
    '<label>사진 (선택, 최대 3장)<input type="file" id="rph" accept="image/*" multiple></label><div id="rphv" class="rph"></div>'+
    '<p class="pnote">사진은 이 기기에만 저장돼요. 기기를 바꾸기 전에 백업해 주세요. <button type="button" class="lnk" data-bk>백업 메뉴로 가기</button></p>'+
@@ -1261,19 +1261,35 @@ function bindRounds(root,cid,after,ed){
   /* 스코어카드 불러오기: 읽은 값으로 칸만 채우고 저장은 직접 */
   var msg=$('#scmsg',root);
   function fill(text){
-    var r=TMScan.parse(text,ALL,TODAY),got=[];
+    var r=TMScan.parse(text,ALL,TODAY),got=[],pick=$('#scpick',root);if(pick)pick.remove();
     if(r.date){$('#rdate',root).value=r.date;got.push('날짜')}
     if(r.cid&&root.setCourse){root.setCourse(r.cid);got.push('골프장')}
-    if(r.holes.length){$$('.hs[data-h]',root).forEach(function(x,i){x.value=r.holes[i]||''});got.push(r.holes.length+'홀 타수')}
-    if(r.pars.length){$$('.hp',root).forEach(function(x,i){x.value=r.pars[i]||4});if(r.pars.length===18)$('#rpar',root).value=r.pars.reduce(function(a,b){return a+b},0)}
-    var tot=r.total||(r.holes.length?r.holes.reduce(function(a,b){return a+b},0):0);
-    if(tot){$('#rtot',root).value=tot;got.push('스코어 '+tot+'타')}
-    if(r.holes.length)$('.rf .rd2',root).open=true;
-    msg.textContent=got.length?'채운 항목: '+got.join(', ')+'. 저장하기 전에 꼭 맞는지 확인해 주세요.':'읽을 수 있는 내용을 찾지 못했어요. 직접 입력해 주세요.';
+    if(r.pars.length){$$('.hp',root).forEach(function(x,i){x.value=r.pars[i]||4});if(r.pars.length===18){$('#rpar',root).value=r.pars.reduce(function(a,b){return a+b},0);got.push('홀별 파')}}
+    function scores(me){
+      var mine=r.players[me],holes=mine?mine.holes:[],others=r.players.length?r.players.filter(function(x,i){return i!==me}):r.mates;
+      $$('.hs[data-h]',root).forEach(function(x,i){x.value=holes[i]||''});
+      var tot=holes.length===18?mine.total:(r.total||(mine?mine.total:0));if(tot)$('#rtot',root).value=tot;
+      $$('.rmt',root).forEach(function(x,i){var m=others[i];if(!m&&!others.length)return;$('.rmn',x).value=m?m.n||'동반자 '+(i+1):'';$('.rms',x).value=m&&m.total&&(m.holes.length!==9)?m.total:''});
+      return {tot:tot,n:holes.length,mates:others.length}}
+    var x=scores(0);
+    if(x.n)got.push(x.n+'홀 타수');if(x.tot)got.push('스코어 '+x.tot+'타');
+    if(x.mates)got.push('동반자 '+Math.min(x.mates,3)+'명');
+    if(r.putts){$('#rput',root).value=r.putts;got.push('퍼팅 '+r.putts)}
+    if(r.cost){$('#rcost',root).value=r.cost;got.push('총 비용')}
+    if(x.mates||r.cost)$('.rf .rd1',root).open=true;
+    if(x.n||r.putts)$('.rf .rd2',root).open=true;
+    msg.textContent=(got.length?'채운 항목: '+got.join(', ')+'. 저장하기 전에 꼭 맞는지 확인해 주세요.':'읽을 수 있는 내용을 찾지 못했어요. 직접 입력해 주세요.')+(r.needPar?' 파 줄을 읽지 못해 홀별 타수는 비워 뒀어요.':'');
+    /* 여러 명이면 내 기록을 고를 수 있게 */
+    if(r.players.length>1){var box=document.createElement('div');box.id='scpick';box.className='scpick';box.innerHTML='<span>내 기록 고르기</span>';
+      r.players.forEach(function(p,i){var b=document.createElement('button');b.type='button';b.textContent=(p.n||(i+1)+'번째 줄')+' '+p.total+'타';b.className=i?'':'on';
+        b.addEventListener('click',function(){scores(i);$$('button',box).forEach(function(y){y.className=''});b.className='on'});box.appendChild(b)});
+      msg.after(box)}
   }
   function scanFile(f){
     msg.textContent='읽는 중이에요…';
-    TMScan.read(f,function(p){msg.textContent='읽는 중이에요… '+p+'%'}).then(function(t){if(msg.isConnected)fill(t)},function(){msg.textContent='사진을 읽지 못했어요. 인터넷 연결을 확인하거나 직접 입력해 주세요.'});
+    /* 불러온 사진은 기록의 사진 칸에도 넣음 */
+    if(PH.length<3)shrink(f,function(u){if(u&&pf.isConnected&&PH.length<3&&PH.indexOf(u)<0){PH.push(u);newPh=true;thumbs()}});
+    TMScan.read(f,function(p){msg.textContent='읽는 중이에요… '+p+'%'}).then(function(t){if(!msg.isConnected)return;$('#sct',root).value=t;fill(t)},function(){msg.textContent='사진을 읽지 못했어요. 인터넷 연결을 확인하거나 직접 입력해 주세요.'});
   }
   var sf=$('#scf',root);if(sf)sf.addEventListener('change',function(){var f=sf.files[0];sf.value='';if(f)scanFile(f)});
   $('#scgo',root).addEventListener('click',function(){fill($('#sct',root).value)});
