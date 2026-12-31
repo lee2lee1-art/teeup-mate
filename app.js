@@ -492,7 +492,7 @@ function kLabels(){if(!K.map||!K.labs)return;
 function ms(n,cls){return '<span class="ms'+(cls?' '+cls:'')+'" aria-hidden="true">'+n+'</span>'}
 function sname(n){n=String(n||'').replace(/\s*\(.*?\)/g,'').trim();var s=n.replace(/\s*(컨트리클럽|컨트리 클럽|골프클럽|골프 클럽|골프리조트|골프장|C\.?C\.?|G\.?C\.?)$/i,'').trim();return s.length>1?s:n}
 function man1(n){return (Math.round(n/1000)/10).toFixed(1)+'만'}
-function bestOf(id){var b=0;S.rounds.forEach(function(r){if(r.cid===id&&r.total&&(!b||r.total<b))b=r.total});return b}
+function bestOf(id){var b=0;S.rounds.forEach(function(r){if(r.cid===id&&!r.scr&&r.total&&(!b||r.total<b))b=r.total});return b}
 function isShort(c){return !!c.holes&&c.holes<18}
 function mapOk(c){
   if(M.full&&isShort(c))return false;
@@ -651,7 +651,7 @@ function myTabs(v){return '<div class="mytabs" role="tablist">'+[['log','라운�
 /* 라운드 기록 */
 var LG={tab:'log'},WK=['일','월','화','수','목','금','토'];
 function dstr(d){return d.replace(/-/g,'.')+' ('+WK[new Date(d+'T00:00:00').getDay()]+')'}
-function isPB(r){if(!r.total)return false;var old=S.rounds.filter(function(x){return x.total&&x.date<r.date});return old.length>0&&old.every(function(x){return x.total>r.total})}
+function isPB(r){if(!r.total||r.scr)return false;var old=S.rounds.filter(function(x){return !x.scr&&x.total&&x.date<r.date});return old.length>0&&old.every(function(x){return x.total>r.total})}
 function vlong(r){return vsp(r)+' (PAR '+(r.par||72)+')'}
 function matesChips(r){var m=r.mates||[];if(m.length)return m.map(function(x){return '<span>'+esc(x.n)+(x.s?' '+x.s+'타':'')+'</span>'}).join('');return r.partners?'<span>'+esc(r.partners)+'</span>':''}
 function rcard(r){
@@ -662,9 +662,9 @@ function rcard(r){
    (r.cost?'<div class="rcc"><span>그린피 + 카트·캐디 1/N</span><b>1인 '+r.cost.toLocaleString('ko-KR')+'원</b></div>':'')+'</article>';
 }
 function viewLog(){
-  var rs=S.rounds.filter(function(r){return BY[r.cid]}),yr=TODAY.slice(0,4),sc=rs.filter(function(r){return r.total}),
+  var rs=S.rounds.filter(function(r){return BY[r.cid]}),yr=TODAY.slice(0,4),sc=rs.filter(function(r){return r.total&&!r.scr}),
    avg=sc.length?(sc.reduce(function(a,r){return a+r.total},0)/sc.length).toFixed(1)+'타':'–',best=sc.length?Math.min.apply(null,sc.map(function(r){return r.total})):0,g={};
-  rs.forEach(function(r){var o=g[r.cid]||(g[r.cid]={n:0,t:[],b:null});o.n++;if(r.total){o.t.push(r.total);if(!o.b||r.total<o.b.total)o.b=r}});
+  rs.forEach(function(r){var o=g[r.cid]||(g[r.cid]={n:0,t:[],b:null});o.n++;if(r.total&&!r.scr){o.t.push(r.total);if(!o.b||r.total<o.b.total)o.b=r}});
   var gk=Object.keys(g).filter(function(k){return g[k].b}).sort(function(a,b){return g[a].b.total-g[b].b.total});
   var empty=rs.length?'<div class="emp"><p>스코어를 적은 기록이 생기면 여기에 보여요</p></div>':'<div class="emp"><p><b>첫 라운드를 남겨 보세요</b></p><p class="small">골프장과 날짜만 있으면 저장돼요. 다녀온 곳은 나의 골프 지도에 채워져요.</p><button class="btn" data-log="">첫 라운드 기록하기</button></div>';
   var keep=rs.some(function(r){return (r.photos||[]).length})?'<p class="pnote">사진은 이 기기에만 저장돼요. 기기를 바꾸기 전에 <button type="button" class="lnk" data-bk>백업해 주세요</button></p>':'';
@@ -736,7 +736,7 @@ function muniOf(c){
 }
 /* 시·군·구마다 가장 최근에 올린 사진 한 장 */
 function mgPhotos(){
-  var o={};S.rounds.forEach(function(r){var c=BY[r.cid];if(!c)return;var i=muniOf(c);if(i<0)return;var m=o[i]||(o[i]={i:i,t:-1,p:'',ids:[]}),ph=r.photos||[],t=ph.length?photoAt(r):-1;
+  var o={};S.rounds.forEach(function(r){var c=BY[r.cid];if(!c||r.scr)return;var i=muniOf(c);if(i<0)return;var m=o[i]||(o[i]={i:i,t:-1,p:'',ids:[]}),ph=r.photos||[],t=ph.length?photoAt(r):-1;
     if(m.ids.indexOf(c.id)<0)m.ids.push(c.id);if(ph.length&&t>m.t){m.t=t;m.p=ph[ph.length-1];m.top=c.id}});
   return Object.keys(o).map(function(k){return o[k]}).filter(function(m){return m.p}).map(function(m){m.ids.sort(function(a,b){return (b===m.top)-(a===m.top)});return m});
 }
@@ -1153,7 +1153,7 @@ function cleanRound(r,photos){
   if(!r||typeof r.id!=='string'||!BY[r.cid])return null;
   var h=null;if(Array.isArray(r.holes)&&r.holes.length===18){h=r.holes.map(function(v){return nn(v,1,20)});if(!h.some(function(v){return v}))h=null}
   var pr=null;if(Array.isArray(r.pars)&&r.pars.length===18){pr=r.pars.map(function(v){return nn(v,3,6)||4})}
-  return {id:r.id.slice(0,32),cid:r.cid,pt:nn(r.pt,1,9e12),u:nn(r.u,1,9e12),pars:pr,date:/^\d{4}-\d\d-\d\d$/.test(r.date||'')?r.date:TODAY,par:nn(r.par,27,80)||72,total:nn(r.total,1,300),holes:h,putts:nn(r.putts,1,150),
+  return {id:r.id.slice(0,32),cid:r.cid,scr:r.scr?1:0,pt:nn(r.pt,1,9e12),u:nn(r.u,1,9e12),pars:pr,date:/^\d{4}-\d\d-\d\d$/.test(r.date||'')?r.date:TODAY,par:nn(r.par,27,80)||72,total:nn(r.total,1,300),holes:h,putts:nn(r.putts,1,150),
     partners:String(r.partners||'').slice(0,60),mates:(Array.isArray(r.mates)?r.mates:[]).map(function(m){return m&&typeof m==='object'?{n:String(m.n||'').trim().slice(0,12),s:nn(m.s,1,300)}:null}).filter(function(m){return m&&m.n}).slice(0,3),cost:nn(r.cost,1,3000000),memo:String(r.memo||'').slice(0,400),
     photos:photos?(Array.isArray(r.photos)?r.photos:[]).filter(function(x){return typeof x==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(x)}).slice(0,3):[]};
 }
@@ -1173,7 +1173,7 @@ function mergeIn(d,withPhotos){
       return d.doc('data/users/'+id+'/golfmap').get().then(function(sn){var n=sn.exists?mergeIn(sn.data(),false):0;
         if(n){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(/^(my|map|home|log|mymap)$/.test(current()))render()}
         syncSoon()})})}).catch(function(){})}catch(e){}})();
-function visN(){var o={};S.rounds.forEach(function(r){if(BY[r.cid])o[r.cid]=(o[r.cid]||0)+1});return o}
+function visN(){var o={};S.rounds.forEach(function(r){if(BY[r.cid]&&!r.scr)o[r.cid]=(o[r.cid]||0)+1});return o}
 function vsp(r){if(!r.total)return '';var d=r.total-(r.par||72);return d>0?'+'+d:d===0?'E':String(d)}
 function s9(h,o){var t=0;for(var i=o;i<o+9;i++)t+=h[i]||0;return t}
 function holeCls(d){return d<=-2?['#fd651e','#fff']:d===-1?['#d9f0e0','#1d6b3a']:d===0?['#fff','#181d17']:d===1?['#fdecea','#b3261e']:['#f6c9c4','#8a1f17']}
@@ -1206,7 +1206,7 @@ document.addEventListener('change',function(e){
     if(/^(log|mymap)$/.test(current()))render()})})});
 function roundHTML(r,withName){
   var c=BY[r.cid]||{name:'(목록에 없는 골프장)'};
-  return '<div class="rv" data-rid="'+esc(r.id)+'"><b>'+esc(r.date)+'</b>'+(withName?' · <a href="javascript:void(0)" data-id="'+esc(r.cid)+'">'+esc(c.name)+'</a>':'')+
+  return '<div class="rv" data-rid="'+esc(r.id)+'"><b>'+esc(r.date)+'</b>'+(r.scr?' <span class="tag ext">스크린</span>':'')+(withName?' · <a href="javascript:void(0)" data-id="'+esc(r.cid)+'">'+esc(c.name)+'</a>':'')+
    '<div>'+(r.total?'<strong style="font-size:18px">'+r.total+'타</strong> <span class="tag ext">'+vsp(r)+' (기준 파'+(r.par||72)+')</span>':'<span class="small">타수 없이 방문만 기록</span>')+(r.putts?' · 퍼팅 '+r.putts:'')+'</div>'+
    (r.holes?'<div class="small">전반 '+s9(r.holes,0)+' · 후반 '+s9(r.holes,9)+'</div>'+cardTbl(r):'')+
    matesHTML(r)+(r.cost?'<div class="small">1인 비용 '+r.cost.toLocaleString('ko-KR')+'원</div>':'')+(r.memo?'<div class="small">'+esc(r.memo)+'</div>':'')+
@@ -1227,10 +1227,11 @@ function formHTML(){
    '<div class="sub">동반자와 스코어</div>'+[1,2,3].map(function(i){return '<div class="rmt"><input type="text" class="rmn" maxlength="12" placeholder="이름" aria-label="동반자 '+i+' 이름"><input type="number" class="rms" inputmode="numeric" min="1" max="300" placeholder="타수" aria-label="동반자 '+i+' 타수"></div>'}).join('')+'</details>'+
    '<details class="rd2"><summary>홀별 타수 · 퍼팅 · 메모</summary><label>기준 파<input type="number" id="rpar" value="72" min="27" max="80" inputmode="numeric"></label><div class="hsg">'+hs+'</div><details class="hpd"><summary>홀별 파</summary><div class="hsg">'+hp+'</div></details>'+
    '<label>총 퍼팅 수<input type="number" id="rput" inputmode="numeric" min="1" max="150"></label><label>메모<textarea id="rmemo" maxlength="400" rows="2"></textarea></label></details>'+
+   '<label class="rscr"><input type="checkbox" id="rscr"> 스크린골프 기록 (가 본 골프장·평균 타수에서 제외)</label>'+
    '<button class="btn" id="rsave">기록 저장하기</button></div>';
 }
 function roundsBlock(c){
-  var l=S.rounds.filter(function(r){return r.cid===c.id}),b=l.filter(function(r){return r.total}).sort(function(x,y){return x.total-y.total})[0];
+  var l=S.rounds.filter(function(r){return r.cid===c.id}),b=l.filter(function(r){return r.total&&!r.scr}).sort(function(x,y){return x.total-y.total})[0];
   return '<div class="blk"><h3><span class="n">+</span>내 라운딩 기록</h3>'+
    (l.length?'<p class="small">이 골프장 '+l.length+'회 방문'+(b?' · 베스트 '+b.total+'타':'')+'</p>':'')+
    '<button class="btn" id="rnew">+ 라운딩 기록하기</button><div id="rform" hidden style="margin-top:8px">'+formHTML()+'</div>'+l.map(function(r){return roundHTML(r,false)}).join('')+'</div>';
@@ -1250,7 +1251,7 @@ function bindRounds(root,cid,after,ed){
     fs.forEach(function(f,i){shrink(f,function(u){add[i]=u;if(--left)return;add=add.filter(Boolean);if(add.length)newPh=true;else toast('사진을 읽지 못했어요');PH=PH.concat(add).slice(0,3);pf.value='';thumbs()})})});
   if(ed){
     var set=function(q,v){$(q,root).value=v||''},ms0=(ed.mates||[]).length?ed.mates:String(ed.partners||'').split(',').map(function(n){return {n:n.trim(),s:0}}).filter(function(m){return m.n});
-    set('#rdate',ed.date);set('#rtot',ed.total);set('#rcost',ed.cost);set('#rpar',ed.par||72);set('#rput',ed.putts);set('#rmemo',ed.memo);
+    $('#rscr',root).checked=!!ed.scr;set('#rdate',ed.date);set('#rtot',ed.total);set('#rcost',ed.cost);set('#rpar',ed.par||72);set('#rput',ed.putts);set('#rmemo',ed.memo);
     $$('.rmt',root).forEach(function(x,i){var m=ms0[i];if(m){$('.rmn',x).value=m.n;$('.rms',x).value=m.s||''}});
     if(ed.holes)$$('.hs[data-h]',root).forEach(function(x,i){x.value=ed.holes[i]||''});
     if(ed.pars)$$('.hp',root).forEach(function(x,i){x.value=ed.pars[i]||4});
@@ -1262,6 +1263,8 @@ function bindRounds(root,cid,after,ed){
   var msg=$('#scmsg',root);
   function fill(text){
     var r=TMScan.parse(text,ALL,TODAY),got=[],pick=$('#scpick',root);if(pick)pick.remove();
+    var old=$('#screl',root);if(old)old.remove();
+    $('#rscr',root).checked=!!r.screen;if(r.screen)got.push('스크린골프 표시');
     if(r.date){$('#rdate',root).value=r.date;got.push('날짜')}
     if(r.cid&&root.setCourse){root.setCourse(r.cid);got.push('골프장')}
     if(r.pars.length){$$('.hp',root).forEach(function(x,i){x.value=r.pars[i]||4});if(r.pars.length===18){$('#rpar',root).value=r.pars.reduce(function(a,b){return a+b},0);got.push('홀별 파')}}
@@ -1278,7 +1281,9 @@ function bindRounds(root,cid,after,ed){
     if(r.cost){$('#rcost',root).value=r.cost;got.push('총 비용')}
     if(x.mates||r.cost)$('.rf .rd1',root).open=true;
     if(x.n||r.putts)$('.rf .rd2',root).open=true;
-    msg.textContent=(got.length?'채운 항목: '+got.join(', ')+'. 저장하기 전에 꼭 맞는지 확인해 주세요.':'읽을 수 있는 내용을 찾지 못했어요. 직접 입력해 주세요.')+(r.needPar?' 파 줄을 읽지 못해 홀별 타수는 비워 뒀어요.':'');
+    if(r.rel){$$('.hs[data-h]',root).forEach(function(i){i.value=''});got.push('파 대비 18홀')}
+    msg.textContent=(got.length?'채운 항목: '+got.join(', ')+'. 저장하기 전에 꼭 맞는지 확인해 주세요.':'읽을 수 있는 내용을 찾지 못했어요. 직접 입력해 주세요.')+(r.needPar?' 파 줄을 읽지 못해 홀별 타수는 비워 뒀어요.':'')+(r.check&&r.check.length?' 합계와 맞지 않거나 못 읽은 부분이 있어요: '+r.check.join(', ')+'.':'');
+    if(r.rel)relPanel(r);
     var url=/https:\/\/[^\s<>"']+/.exec(text);
     if(url&&!r.holes.length&&!r.total){msg.innerHTML='공유한 글에 링크만 있고 점수가 없어요. <a href="'+esc(url[0])+'" target="_blank" rel="noopener">링크 열기</a> → 스코어카드 화면을 캡처 → 위의 \'스코어카드 사진 불러오기\'를 눌러 주세요.'}
     /* 여러 명이면 내 기록을 고를 수 있게 */
@@ -1286,6 +1291,25 @@ function bindRounds(root,cid,after,ed){
       r.players.forEach(function(p,i){var b=document.createElement('button');b.type='button';b.textContent=(p.n||(i+1)+'번째 줄')+' '+p.total+'타';b.className=i?'':'on';
         b.addEventListener('click',function(){scores(i);$$('button',box).forEach(function(y){y.className=''});b.className='on'});box.appendChild(b)});
       msg.after(box)}
+  }
+  /* 파 대비 숫자만 있는 카드(홀별 파가 없음): 파 3·5 홀을 눌러 주면 타수로 바꿈 */
+  function relPanel(r){
+    var par=r.rel.map(function(){return 4}),box=document.createElement('div');box.id='screl';box.className='screl';
+    var sign=function(v){return v>0?'+'+v:String(v)};
+    box.innerHTML='<p><b>이 카드에는 홀별 파가 없어요.</b> 파 3·파 5인 홀을 눌러 바꾼 뒤 \'타수 적용\'을 눌러 주세요. 전반 '+r.halfTotal[0]+'타, 후반 '+r.halfTotal[1]+'타예요.</p>'+
+      [0,9].map(function(a){return '<small>'+(a?'후반':'전반')+' (파 합계 '+r.parSum[a/9]+')</small><div class="rg">'+r.rel.slice(a,a+9).map(function(v,i){return '<button type="button" data-rh="'+(a+i)+'"><i>'+(a+i+1)+'</i><b>'+sign(v)+'</b><u>파4</u></button>'}).join('')+'</div>'}).join('')+
+      '<button type="button" class="ap">타수 적용</button><p class="wn" aria-live="polite"></p>';
+    msg.after(box);
+    box.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+      if(b.hasAttribute('data-rh')){var i=+b.getAttribute('data-rh');par[i]=par[i]===4?5:par[i]===5?3:4;b.querySelector('u').textContent='파'+par[i];b.className=par[i]===4?'':'on';return}
+      var bad=[0,9].filter(function(a){return par.slice(a,a+9).reduce(function(x,y){return x+y},0)!==r.parSum[a/9]});
+      var w=box.querySelector('.wn');
+      /* 전부 파4로 두고 누른 경우는 한 번 더 확인 */
+      if(!bad.length&&par.every(function(x){return x===4})&&!box.dataset.ok){box.dataset.ok='1';w.textContent='파 3·5 홀을 아직 바꾸지 않았어요. 정말 모두 파4라면 한 번 더 눌러 주세요.';return}
+      if(bad.length){w.textContent=(bad.length>1?'전반·후반':bad[0]?'후반':'전반')+'의 파 합계가 카드와 달라요. 파 3·5 홀을 다시 확인해 주세요.';return}
+      $$('.hs[data-h]',root).forEach(function(x,i){x.value=par[i]+r.rel[i]});
+      $$('.hp',root).forEach(function(x,i){x.value=par[i]});$('#rpar',root).value=r.parSum[0]+r.parSum[1];$('.rf .rd2',root).open=true;
+      w.textContent='홀별 타수를 채웠어요.';});
   }
   function scanFile(f){
     msg.textContent='읽는 중이에요…';
@@ -1302,7 +1326,7 @@ function bindRounds(root,cid,after,ed){
     var rcid=typeof cid==='function'?cid():cid;if(!BY[rcid]){toast('골프장을 목록에서 골라 주세요');return}
     var mates=$$('.rmt',root).map(function(x){return {n:$('.rmn',x).value,s:$('.rms',x).value}});
     var holes=$$('.hs[data-h]',root).map(function(x){return nn(x.value,1,20)}),pars=$$('.hp',root).map(function(x){return nn(x.value,3,6)||4});
-    var r=cleanRound({id:ed?ed.id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),pt:ed?(newPh?Date.now():ed.pt||((ed.photos||[]).length?photoAt(ed):0)):0,u:ed?Date.now():0,cid:rcid,date:d,par:$('#rpar',root).value,total:$('#rtot',root).value,holes:holes,pars:pars,putts:$('#rput',root).value,partners:mates.map(function(m){return m.n.trim()}).filter(Boolean).join(', '),mates:mates,cost:$('#rcost',root).value,memo:$('#rmemo',root).value,photos:PH.slice()},true);
+    var r=cleanRound({id:ed?ed.id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),pt:ed?(newPh?Date.now():ed.pt||((ed.photos||[]).length?photoAt(ed):0)):0,u:ed?Date.now():0,cid:rcid,date:d,par:$('#rpar',root).value,total:$('#rtot',root).value,holes:holes,pars:pars,putts:$('#rput',root).value,partners:mates.map(function(m){return m.n.trim()}).filter(Boolean).join(', '),mates:mates,cost:$('#rcost',root).value,scr:$('#rscr',root).checked,memo:$('#rmemo',root).value,photos:PH.slice()},true);
     if(!r){toast('기록을 만들지 못했어요');return}
     if(ed){
       var at=S.rounds.map(function(x){return x.id}).indexOf(ed.id);if(at<0){toast('이미 삭제한 기록이에요');return}
@@ -1336,12 +1360,12 @@ function statHTML(rs){
   return h;
 }
 function myGolfHTML(){
-  var rs=S.rounds.filter(function(r){return BY[r.cid]}),v=visN(),nv=Object.keys(v).length,sc=rs.filter(function(r){return r.total}),
+  var rs=S.rounds.filter(function(r){return BY[r.cid]}),v=visN(),nv=Object.keys(v).length,sc=rs.filter(function(r){return r.total&&!r.scr}),
     avg=sc.length?Math.round(sc.reduce(function(a,r){return a+r.total},0)/sc.length*10)/10:0,best=sc.length?Math.min.apply(null,sc.map(function(r){return r.total})):0,reg={};
   ALL.forEach(function(c){var g=reg[c.region]||(reg[c.region]={t:0,v:0});g.t++;if(v[c.id])g.v++});
   var rl=Object.keys(reg).filter(function(k){return reg[k].v}).sort(function(a,b){return reg[b].v-reg[a].v});
   return '<div class="card"><h3>나의 골프 기록</h3><div class="stg"><div><b>'+nv+'</b><small>가 본 골프장</small></div><div><b>'+rs.length+'</b><small>라운딩</small></div><div><b>'+(avg||'–')+'</b><small>평균 타수</small></div><div><b>'+(best||'–')+'</b><small>베스트</small></div></div>'+
-   statHTML(rs.filter(function(r){return true}))+'<button class="btn" id="memmap" style="margin-top:12px">나의 골프 지도 보기</button>'+
+   statHTML(rs.filter(function(r){return !r.scr}))+'<button class="btn" id="memmap" style="margin-top:12px">나의 골프 지도 보기</button>'+
    (rl.length?'<div class="quick" style="margin-top:10px">'+rl.map(function(k){return '<span class="chip">'+esc(k)+' '+reg[k].v+'/'+reg[k].t+'</span>'}).join('')+'</div>':'')+
    '<div class="msearch" style="margin-top:10px"><input id="rsq" type="search" placeholder="기록할 골프장 이름 검색" autocomplete="off"></div><div class="list" id="rsr"></div></div>'+
    '<div class="card" id="bkcard"><h3>백업 · 복원</h3>'+
@@ -1914,7 +1938,7 @@ window.addEventListener('hashchange',function(){closeSheet();render()});
 render();
 function openShared(t,img,kind){
   var sc=TMScan.parse(t,ALL,TODAY);
-  kind=kind||(sc.holes.length||sc.pars.length||/스\s*코\s*어|타\s*수|\bPAR\b/i.test(t)?'score':'book');
+  kind=kind||(sc.holes.length||sc.pars.length||sc.rel||/스\s*코\s*어|타\s*수|\bPAR\b/i.test(t)?'score':'book');
   if(kind==='score')openLog('');else bkForm();
   var sh=$('#sheet');
   if(kind==='score')sh.scanText(t);else sh.fillShared(t,img);

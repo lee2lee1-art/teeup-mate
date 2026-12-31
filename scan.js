@@ -16,6 +16,8 @@ function findDate(text,today){
     var s=y+'-'+(mo<10?'0':'')+mo+'-'+(d<10?'0':'')+d;if(!today||s<=today)return s}
   /* 연도 없이 '12월 20일'만 있으면 가장 가까운 지난 날짜 */
   if(today&&(m=/(?<![\d.])(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(text))&&+m[1]>=1&&+m[1]<=12&&+m[2]>=1&&+m[2]<=31){var md=('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2),y0=+today.slice(0,4);return (y0+'-'+md<=today?y0:y0-1)+'-'+md}
+  /* 점이 빠져 '2612271758'처럼 읽힌 날짜·시각 */
+  if(today&&(m=/(?<!\d)(2\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?:[01]\d|2[0-3])[0-5]\d(?!\d)/.exec(text))){var s2='20'+m[1]+'-'+m[2]+'-'+m[3];if(s2<=today)return s2}
   return '';
 }
 function sum(a){return a.reduce(function(x,y){return x+y},0)}
@@ -40,6 +42,10 @@ var LABEL=/^(out|in|par|hole|total|tot|putt?s?|파|홀|합계|전반|후반|퍼�
 function nameOf(line){var m=/^\s*([가-힣]{2,4}|[가-힣]|[A-Za-z]{2,10})(?=[\s*+\-\d])/.exec(line);return m&&!LABEL.test(m[1])?m[1]:''}
 function isHoleNo(v){return v.every(function(x,i){return x===i+1})||v.every(function(x,i){return x===i+10})}
 function parse(text,courses,today){
+  if(last&&last.grid&&last.text===text){var o=parseText(text,courses,today);return applyGrid(o,last.grid)}
+  return parseText(text,courses,today);
+}
+function parseText(text,courses,today){
   var src=String(text||''),out={date:findDate(src,today),cid:findCourse(src,courses),total:0,holes:[],pars:[],putts:0,cost:0,players:[],mates:[]};
   var pars=[],puttRows=[],players=[],seen={},vert=[],m;
   src.split(/\n+/).forEach(function(raw){
@@ -89,6 +95,114 @@ function parse(text,courses,today){
   return out;
 }
 
+/* ---------- 칸 단위 읽기: 실제 앱 화면(스마트스코어 카드, 골프존 스코어표) ---------- */
+function pixels(cv){var d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data,W=cv.width,H=cv.height;
+  return {W:W,H:H,lum:function(x,y){var i=(y*W+x)*4;return (d[i]*3+d[i+1]*6+d[i+2])/10},
+    sat:function(x,y){var i=(y*W+x)*4;return Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])}}}
+/* 켜진 위치들을 구간 [시작,끝]으로 묶음 */
+function runs(n,on,gap){var out=[],a=-1,last=-1;for(var i=0;i<n;i++)if(on(i)){if(a<0)a=i;else if(i-last>gap){out.push([a,last]);a=i}last=i}if(a>=0)out.push([a,last]);return out}
+/* 골프존 형: 어두운 머리줄(HOLE 1~9 T) 아래 Par·Score·Putt 줄 */
+function zonGrid(px){
+  var W=px.W,H=px.H,bands=runs(H,function(y){var n=0;for(var x=0;x<W;x+=4)if(px.lum(x,y)<125)n++;return n>W/4*0.6},1).filter(function(b){var h=b[1]-b[0];return h>W*0.035&&h<W*0.11});
+  var out=[];
+  bands.slice(0,2).forEach(function(b){
+    var mid=(b[0]+b[1])>>1,ys=b[0]+4,dx=runs(W,function(x){return px.lum(x,ys)<125},W*0.01).sort(function(a,c){return (c[1]-c[0])-(a[1]-a[0])})[0];if(!dx)return;
+    var blobs=runs(dx[1]-dx[0]-6,function(i){var x=dx[0]+3+i,n=0,t=0;for(var y=b[0]+6;y<b[1]-6;y++,t++)if(px.lum(x,y)>185)n++;return n>0&&n<t*0.85},W*0.014).map(function(r){return [r[0]+dx[0]+3,r[1]+dx[0]+3]});
+    if(blobs.length!==11)return;
+    var cx=blobs.map(function(r){return (r[0]+r[1])/2}),step=(cx[9]-cx[1])/8;
+    var end=Math.min(H-1,b[1]+Math.round(W*0.4));
+    var rows=runs(end-b[1]-4,function(i){var y=b[1]+4+i;for(var x=Math.round(cx[0]-W*0.05);x<cx[0]+W*0.05;x++)if(x>=0&&px.lum(x,y)<170&&px.sat(x,y)<50)return true;return false},3)
+      .filter(function(r){return r[1]-r[0]>W*0.012&&r[1]-r[0]<W*0.045}).map(function(r){return b[1]+4+(r[0]+r[1])/2});
+    if(rows.length<2)return;
+    function cell(c,y,wide){var hw=step*(wide?0.42:0.3),hh=W*0.02;return {x:c-hw,y:y-hh,w:hw*2,h:hh*2,dark:true}}
+    out.push({par:cx.slice(1,10).map(function(c){return cell(c,rows[0])}),parT:cell(cx[10],rows[0],1),
+      score:cx.slice(1,10).map(function(c){return cell(c,rows[1])}),scoreT:cell(cx[10],rows[1],1),
+      putt:rows[2]?cx.slice(1,10).map(function(c){return cell(c,rows[2])}):null});
+  });
+  return out.length?{type:'zon',halves:out}:null;
+}
+/* 스마트스코어 카드 형: 사진 위 흰 테두리 칸 아홉 개 + 합계 칸 */
+function smartGrid(px){
+  var W=px.W,H=px.H,white=function(x,y){return px.lum(x,y)>150&&px.sat(x,y)<70};
+  var lines=runs(H,function(y){var best=0,n=0,miss=0;for(var x=0;x<W;x++){if(white(x,y)){n+=1+miss;miss=0}else if(n&&miss<3)miss++;else{n=0;miss=0}if(n>best)best=n}return best>W*0.7},1)
+    .filter(function(r){return r[1]-r[0]<W*0.012}).map(function(r){return [r[0],r[1]]});
+  var rows=[];for(var i=0;i+1<lines.length;i++){var h=lines[i+1][0]-lines[i][1];if(h>W*0.05&&h<W*0.11){rows.push([lines[i][1]+1,lines[i+1][0]-1]);i++}}
+  if(rows.length<2)return null;
+  var out=rows.slice(-2).map(function(r){
+    var y0=r[0],y1=r[1],h=y1-y0,v=runs(W,function(x){var n=0,t=0;for(var y=y0+4;y<y1-4;y++,t++)if(white(x,y))n++;return n>t*0.85},0);
+    var thin=v.filter(function(a){return a[1]-a[0]<W*0.012}).map(function(a){return (a[0]+a[1])/2});
+    var d=[];for(var i=1;i<thin.length;i++){var g=thin[i]-thin[i-1];if(g>W*0.06&&g<W*0.12)d.push(g)}
+    if(d.length<4)return null;d.sort(function(a,b){return a-b});var cw=d[d.length>>1];
+    var x0=thin.filter(function(t){return thin.some(function(u){return Math.abs(u-t-cw)<cw*0.08})})[0],cells=[];
+    if(x0===undefined)return null;if(x0-cw>0&&x0>W*0.1)x0-=cw*Math.round((x0-W*0.05)/cw);
+    for(var k=0;k<9;k++)cells.push({x:x0+cw*k+cw*0.14,y:y0+h*0.3,w:cw*0.72,h:h*0.66,dark:false});
+    return {score:cells,scoreT:{x:x0+cw*9+cw*0.12,y:y0+h*0.18,w:cw*0.72,h:h*0.64,dark:true}};
+  });
+  return out[0]&&out[1]?{type:'smart',halves:out}:null;
+}
+/* 한 칸을 검은 글자·흰 바탕으로 크게 오려냄 */
+function crop(cv,c){
+  var H=96,k=H/c.h,W=Math.round(c.w*k),o=document.createElement('canvas');o.width=W+40;o.height=H+40;
+  var x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,o.width,o.height);x.drawImage(cv,c.x,c.y,c.w,c.h,20,20,W,H);
+  var d=x.getImageData(20,20,W,H),p=d.data,ink=0;
+  for(var i=0;i<p.length;i+=4){var l=(p[i]*3+p[i+1]*6+p[i+2])/10,sa=Math.max(p[i],p[i+1],p[i+2])-Math.min(p[i],p[i+1],p[i+2]),on=c.dark?(l<190&&sa<(c.anyColor?256:75)):(l>165&&sa<80);if(on)ink++;p[i]=p[i+1]=p[i+2]=on?0:255}
+  x.putImageData(d,20,20);o.ink=ink;return o;
+}
+/* 숫자 왼쪽의 짧은 가로줄(빼기 기호)을 찾아 지우고 true */
+function takeMinus(o){
+  var x=o.getContext('2d'),W=o.width,H=o.height,d=x.getImageData(0,0,W,H),p=d.data,seen=new Uint8Array(W*H),comps=[];
+  for(var s0=0;s0<W*H;s0++){if(seen[s0]||p[s0*4]>127)continue;
+    var st=[s0],c={px:[],x0:W,x1:0,y0:H,y1:0};seen[s0]=1;
+    while(st.length){var i=st.pop(),ix=i%W,iy=(i/W)|0;c.px.push(i);if(ix<c.x0)c.x0=ix;if(ix>c.x1)c.x1=ix;if(iy<c.y0)c.y0=iy;if(iy>c.y1)c.y1=iy;
+      [i-1,i+1,i-W,i+W].forEach(function(j){if(j>=0&&j<W*H&&!seen[j]&&p[j*4]<=127){seen[j]=1;st.push(j)}})}
+    comps.push(c)}
+  var main=comps.filter(function(c){return c.y1-c.y0>96*0.3}).sort(function(a,b){return b.px.length-a.px.length})[0];if(!main)return false;
+  var mh=main.y1-main.y0,m=comps.filter(function(c){var w=c.x1-c.x0+1,h=c.y1-c.y0+1,cy=(c.y0+c.y1)/2;
+    return c!==main&&c.x1<main.x0+2&&w>=7&&w>h*1.4&&h<mh*0.3&&cy>main.y0+mh*0.2&&cy<main.y1-mh*0.2&&main.x0-c.x1<mh*0.7})[0];
+  if(!m)return false;m.px.forEach(function(i){p[i*4]=p[i*4+1]=p[i*4+2]=255});x.putImageData(d,0,0);return true;
+}
+function readGrid(w,cv){
+  var px=pixels(cv),g=zonGrid(px)||smartGrid(px);if(!g)return Promise.resolve(null);
+  var chain=w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789-'});
+  function num(im){return w.recognize(im).then(function(r){var m=/-?\d+/.exec(r.data.text.replace(/\s/g,''));return m?+m[0]:null})}
+  function mode(m){return w.setParameters({tessedit_pageseg_mode:m})}
+  function one(c){return chain=chain.then(function(){var im=crop(cv,c);if(im.ink<30)return null;var neg=takeMinus(im);
+    return num(im).then(function(v){if(v!==null)return v;
+      return mode('10').then(function(){return num(im)}).then(function(v2){return mode('13').then(function(){return v2!==null?v2:num(im)}).then(function(v3){return mode('7').then(function(){return v3})})})}).then(function(v){return neg&&v!==null?-Math.abs(v):v})})}
+  var res=[];
+  g.halves.forEach(function(h){var o={};res.push(o);
+    ['par','score','putt'].forEach(function(k){if(!h[k])return;o[k]=[];h[k].forEach(function(c,i){one(c).then(function(v){o[k][i]=v})})});
+    ['parT','scoreT'].forEach(function(k){if(!h[k])return;if(g.type==='smart')h[k].anyColor=true;one(h[k]).then(function(v){o[k]=v})});
+  });
+  return chain.then(function(){return w.setParameters({tessedit_char_whitelist:''})}).then(function(){return {type:g.type,halves:res}});
+}
+/* 읽은 칸을 홀 정보로: 합계와 맞는지 확인 */
+function applyGrid(out,g){
+  var sumOk=function(a){return a&&a.length===9&&a.every(function(v){return v!==null&&v!==undefined})};
+  out.check=[];out.players=[];out.holes=[];out.pars=[];out.mates=[];out.putts=0;out.total=0;
+  if(g.type==='zon'){
+    var holes=[],pars=[],putts=[];
+    g.halves.forEach(function(h,n){var nm=n?'후반':'전반';
+      if(!sumOk(h.par)||!sumOk(h.score)){out.check.push(nm);return}
+      if(h.parT&&sum(h.par)!==h.parT)out.check.push(nm+' 파');
+      if(h.scoreT!==null&&h.scoreT!==undefined&&Math.abs(sum(h.score))!==Math.abs(h.scoreT))out.check.push(nm+' 타수');
+      pars=pars.concat(h.par);holes=holes.concat(h.par.map(function(p,i){return p+h.score[i]}));
+      if(sumOk(h.putt))putts=putts.concat(h.putt)});
+    out.pars=pars;out.holes=holes;if(holes.length)out.players=[{n:'',holes:holes,total:sum(holes)}];
+    if(putts.length===holes.length&&holes.length)out.putts=sum(putts);
+    if(holes.length===18)out.total=sum(holes);
+    out.screen=true;
+  }else{
+    var rel=[],tot=[],parSum=[];
+    g.halves.forEach(function(h,n){var ok=sumOk(h.score),t=h.scoreT>=27&&h.scoreT<=90?h.scoreT:0;tot.push(t);
+      var ps=ok&&t?t-sum(h.score):0;if(ok&&ps>=33&&ps<=39){rel=rel.concat(h.score);parSum.push(ps)}else out.check.push(n?'후반':'전반')});
+    if(tot[0]&&tot[1])out.total=tot[0]+tot[1];
+    if(rel.length===18){out.rel=rel;out.parSum=parSum;out.halfTotal=tot}
+  }
+  return out;
+}
+
+var last=null;
 var loading=null;
 function lib(){
   if(root.Tesseract)return Promise.resolve();
@@ -118,12 +232,29 @@ function prep(file){
     im.onerror=function(){URL.revokeObjectURL(url);no(new Error('image'))};im.src=url;
   });
 }
+/* 사진 원본 크기의 캔버스 (너무 크면 줄임) */
+function load(file){
+  return new Promise(function(ok,no){var url=URL.createObjectURL(file),im=new Image();
+    im.onload=function(){var k=Math.min(1,1600/Math.max(im.width,1),4000/Math.max(im.height,1)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url);ok(cv)};
+    im.onerror=function(){URL.revokeObjectURL(url);no(new Error('image'))};im.src=url});
+}
+/* 사진 배경 위의 흰 글씨(카드형 화면의 날짜·골프장)를 읽기 위한 반전본 */
+function brightMask(cv){
+  var k=Math.min(3,2000/cv.width),o=document.createElement('canvas');o.width=Math.round(cv.width*k);o.height=Math.round(cv.height*k);
+  var x=o.getContext('2d');x.drawImage(cv,0,0,o.width,o.height);var d=x.getImageData(0,0,o.width,o.height),p=d.data;
+  for(var i=0;i<p.length;i+=4){var on=(p[i]*3+p[i+1]*6+p[i+2])/10>190;p[i]=p[i+1]=p[i+2]=on?0:255}
+  x.putImageData(d,0,0);return o;
+}
 function read(file,progress){
-  var w;
-  return lib().then(function(){return root.Tesseract.createWorker(['kor','eng'],1,{logger:function(m){if(progress&&m.status==='recognizing text')progress(Math.round(m.progress*100))}})})
+  var w,cv,text,grid,step=0;
+  last=null;
+  return lib().then(function(){return root.Tesseract.createWorker(['kor','eng'],1,{logger:function(m){if(progress&&m.status==='recognizing text'&&step<2)progress(Math.round(m.progress*(step?30:60))+(step?60:0))}})})
    .then(function(x){w=x;return w.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:'6'})})
-   .then(function(){return prep(file)}).then(function(cv){return w.recognize(cv)})
-   .then(function(r){w.terminate();return r.data.text},function(e){if(w)w.terminate();throw e});
+   .then(function(){return prep(file)}).then(function(c){return w.recognize(c)})
+   .then(function(r){text=r.data.text;return load(file)})
+   .then(function(c){cv=c;step=1;return readGrid(w,cv)})
+   .then(function(g){grid=g;step=2;if(g&&g.type==='smart')return w.setParameters({tessedit_pageseg_mode:'11'}).then(function(){return w.recognize(brightMask(cv))}).then(function(r){text=r.data.text+'\n'+text})})
+   .then(function(){w.terminate();last={text:text,grid:grid};return text},function(e){if(w)w.terminate();throw e});
 }
 var api={parse:parse,read:read};
 if(typeof module!=='undefined')module.exports=api;else root.TMScan=api;
