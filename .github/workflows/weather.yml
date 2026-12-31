@@ -1,0 +1,34 @@
+name: 날씨 매일 갱신
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 17 * * *'   # 매일 02:23 (한국 시간)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weather
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 예보 받기
+        run: node tools/weather.mjs && node --check wxdata.js
+      - name: 바뀌었으면 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add wxdata.js
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -m "날씨 자동 갱신 $(TZ=Asia/Seoul date +%F)"
+          git pull --rebase
+          git push
