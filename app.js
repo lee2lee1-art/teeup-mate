@@ -770,7 +770,9 @@ function mgKakao(g,mark){
   var km=kakao.maps,el=$('#mkmap');
   function ll(a,b){return new km.LatLng(a,b)}
   var map=new km.Map(el,{center:ll(36.0,127.8),level:13});map.setMaxLevel(13);
-  function all(){var b=new km.LatLngBounds();b.extend(ll(33.2,126.1));b.extend(ll(38.6,129.5));map.setBounds(b,8,8,8,8)}
+  /* 전국 화면: 제주까지 들어오게 가운데와 배율을 고정 */
+  function all(){map.setLevel(13);map.setCenter(ll(35.85,127.75))}
+  var at={si:[126.55,37.5],jj:[126.55,33.5]};
   var seen=visN(),done={};ALL.forEach(function(c){if(seen[c.id]){var i=muniOf(c);if(i>=0)done[i]=1}});
   var polys=(window.KRMUNI||[]).map(function(f,i){
     var path=(f.r||[]).map(function(s){var x=0,y=0;return s.split(';').map(function(t,ix){var q=t.split(',');x=ix?x+(+q[0]):+q[0];y=ix?y+(+q[1]):+q[1];return ll(y/1000,x/1000)})});
@@ -783,7 +785,7 @@ function mgKakao(g,mark){
   function draw(){
     ovs.forEach(function(o){o.setMap(null)});ovs=[];
     var lv=map.getLevel(),pj=map.getProjection(),groups=[];
-    if(lv>=12)GG.forEach(function(x){var k=x[0],p=GLAB[k],d=document.createElement('button');d.type='button';d.className='klab';d.textContent=GSH[k]+' '+g[k].l.length+'/'+g[k].t;d.addEventListener('click',function(){mark(k,true)});over(ll(p[1],p[0]),d,1)});
+    if(lv>=12)GG.forEach(function(x){var k=x[0],p=at[k]||GLAB[k],d=document.createElement('button');d.type='button';d.className='klab';d.textContent=GSH[k]+' '+g[k].l.length+'/'+g[k].t;d.addEventListener('click',function(){mark(k,true)});over(ll(p[1],p[0]),d,1)});
     pts.forEach(function(c){var q=pj.containerPointFromCoords(ll(c.pt[0],c.pt[1])),h=null;groups.forEach(function(o){if(!h&&Math.hypot(o.x-q.x,o.y-q.y)<44)h=o});if(h)h.l.push(c);else groups.push({x:q.x,y:q.y,l:[c]})});
     groups.forEach(function(o){
       var top=null;o.l.forEach(function(c){if(photo[c.id]&&(!top||photo[c.id].t>photo[top.id].t))top=c});
