@@ -366,7 +366,7 @@ body[data-v=home] .app{min-height:0;padding:0}body[data-v=home]{overflow:hidden}
 .pl .hn{background:#fbe9e0;color:#a73a00}
 /* 홈 화면 앱: 아래 메뉴를 홈 표시줄 위로 올림 */
 :root{--sab:env(safe-area-inset-bottom,0px)}
-@media(display-mode:standalone){:root{--sab:max(env(safe-area-inset-bottom,0px),22px)}}
+@media(display-mode:standalone){:root{--sab:max(calc(env(safe-area-inset-bottom,0px) - 10px),18px)}}
 :root{--nav:calc(59px + var(--sab))}
 .bnav{padding-bottom:var(--sab)}
 .app{padding-bottom:calc(84px + var(--sab))}body[data-v=home] .app{padding-bottom:0}
