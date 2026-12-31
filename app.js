@@ -1214,19 +1214,26 @@ function roundHTML(r,withName){
    ((r.photos||[]).length<3?'<label class="b2 mga">'+ms('add_a_photo')+'사진 추가<input type="file" accept="image/*" multiple data-addph="'+esc(r.id)+'"></label>':'')+
    '<div class="ract"><button class="rdel red" data-redit="'+esc(r.id)+'">수정</button><button class="rdel" data-rdel="'+esc(r.id)+'">삭제</button></div></div>';
 }
+/* 스코어카드 한 면(9홀): 홀 번호 · 파 · 타수를 세로로 맞춰 보여줌 */
+function nineHTML(a){
+  var no='',pr='',st='';for(var i=a;i<a+9;i++){
+    no+='<i>'+(i+1)+'</i>';
+    pr+='<input class="hs hp" type="number" inputmode="numeric" min="3" max="6" value="4" data-p="'+i+'" aria-label="'+(i+1)+'번 홀 파">';
+    st+='<input class="hs" type="number" inputmode="numeric" min="1" max="20" data-h="'+i+'" aria-label="'+(i+1)+'번 홀 타수">'}
+  return '<div class="nine"><div class="nh"><span>'+(a?'후반':'전반')+'</span><b data-sum="'+(a/9)+'">–</b></div><div class="nr no"><u>홀</u>'+no+'</div><div class="nr pr"><u>파</u>'+pr+'</div><div class="nr st"><u>타수</u>'+st+'</div></div>';
+}
 function formHTML(){
-  var hs='';for(var i=0;i<18;i++)hs+=(i===0?'<div class="hsl">전반 (1~9번 홀)</div>':i===9?'<div class="hsl">후반 (10~18번 홀)</div>':'')+'<input class="hs" type="number" inputmode="numeric" min="1" max="20" data-h="'+i+'" aria-label="'+(i+1)+'번 홀 타수">';
-  var hp='';for(var j=0;j<18;j++)hp+=(j===0?'<div class="hsl">전반 파</div>':j===9?'<div class="hsl">후반 파</div>':'')+'<input class="hs hp" type="number" inputmode="numeric" min="3" max="6" value="4" data-p="'+j+'" aria-label="'+(j+1)+'번 홀 파">';
   var web=/(^|\.)teeup-mate\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
   return '<div class="rf"><div class="scan">'+(web?'<label class="scanbtn">스코어카드 사진 불러오기<input type="file" id="scf" accept="image/*" hidden></label>':'')+
    '<details class="scp"><summary>글 붙여넣기 · 사진에서 읽은 글 보기</summary><textarea id="sct" rows="4" aria-label="스코어 글"></textarea><button type="button" class="lnk" id="scgo">글에서 읽기</button></details>'+
    '<p class="pnote" id="scmsg" aria-live="polite">'+(web?'스마트스코어·골프존 등의 스코어카드 캡처를 읽어 칸을 채워요. 사진은 이 기기 안에서만 읽어요. 처음에는 읽기 도구를 내려받느라 시간이 걸려요.':'스코어 글을 붙여넣으면 칸을 채워요. 사진 불러오기는 웹사이트에서 쓸 수 있어요.')+'</p></div><div class="r2"><label>날짜<input type="date" id="rdate" value="'+TODAY+'" max="'+TODAY+'"></label><label>내 스코어 (선택)<input type="number" id="rtot" inputmode="numeric" min="1" max="300"></label></div>'+
-   '<label>사진 (선택, 최대 3장)<input type="file" id="rph" accept="image/*" multiple></label><div id="rphv" class="rph"></div>'+
+   '<details class="rcard rd2"><summary>홀별 타수<span class="rsm" id="rsum"></span></summary>'+nineHTML(0)+nineHTML(9)+'<p class="pnote">초록은 파보다 적게 친 홀, 주황은 보기 이상이에요.</p>'+
+   '<div class="r2"><label>기준 파<input type="number" id="rpar" value="72" min="27" max="80" inputmode="numeric"></label><label>총 퍼팅 수<input type="number" id="rput" inputmode="numeric" min="1" max="150"></label></div></details>'+
+   '<details class="rcard rd1"><summary>비용 · 동반자</summary><label>1인 총 비용 (원)<input type="number" id="rcost" inputmode="numeric" min="1" max="3000000" step="1000"></label>'+
+   '<div class="sub">동반자와 스코어</div>'+[1,2,3].map(function(i){return '<div class="rmt"><input type="text" class="rmn" maxlength="12" placeholder="동반자 '+i+'" aria-label="동반자 '+i+' 이름"><input type="number" class="rms" inputmode="numeric" min="1" max="300" placeholder="타수" aria-label="동반자 '+i+' 타수"></div>'}).join('')+'</details>'+
+   '<details class="rcard rd3"><summary>사진 · 메모</summary><label class="phbtn">사진 고르기 (최대 3장)<input type="file" id="rph" accept="image/*" multiple hidden></label><div id="rphv" class="rph"></div>'+
    '<p class="pnote">사진은 이 기기에만 저장돼요. 기기를 바꾸기 전에 백업해 주세요. <button type="button" class="lnk" data-bk>백업 메뉴로 가기</button></p>'+
-   '<details class="rd1"><summary>비용 · 동반자</summary><label>1인 총 비용 (원)<input type="number" id="rcost" inputmode="numeric" min="1" max="3000000" step="1000"></label>'+
-   '<div class="sub">동반자와 스코어</div>'+[1,2,3].map(function(i){return '<div class="rmt"><input type="text" class="rmn" maxlength="12" placeholder="이름" aria-label="동반자 '+i+' 이름"><input type="number" class="rms" inputmode="numeric" min="1" max="300" placeholder="타수" aria-label="동반자 '+i+' 타수"></div>'}).join('')+'</details>'+
-   '<details class="rd2"><summary>홀별 타수 · 퍼팅 · 메모</summary><label>기준 파<input type="number" id="rpar" value="72" min="27" max="80" inputmode="numeric"></label><div class="hsg">'+hs+'</div><details class="hpd"><summary>홀별 파</summary><div class="hsg">'+hp+'</div></details>'+
-   '<label>총 퍼팅 수<input type="number" id="rput" inputmode="numeric" min="1" max="150"></label><label>메모<textarea id="rmemo" maxlength="400" rows="2"></textarea></label></details>'+
+   '<label>메모<textarea id="rmemo" maxlength="400" rows="2"></textarea></label></details>'+
    '<label class="rscr"><input type="checkbox" id="rscr"> 스크린골프 기록 (가 본 골프장·평균 타수에서 제외)</label>'+
    '<button class="btn" id="rsave">기록 저장하기</button></div>';
 }
@@ -1241,11 +1248,20 @@ function bindRounds(root,cid,after,ed){
   if(typeof cid!=='function')root.setCourse=null;
   var nb=$('#rnew',root);if(!$('#rsave',root))return;PH=[];
   if(nb)nb.addEventListener('click',function(){var f=$('#rform',root);f.hidden=!f.hidden});
+  function card(){
+    var hs=$$('.hs[data-h]',root),hp=$$('.hp',root),sum=[0,0],cnt=[0,0],over=0;
+    hs.forEach(function(x,i){var v=+x.value,p=+hp[i].value||4,d=v-p;x.classList.remove('bd','bg','db');
+      if(v>0){sum[i<9?0:1]+=v;cnt[i<9?0:1]++;over+=d;if(d<0)x.classList.add('bd');else if(d===1)x.classList.add('bg');else if(d>1)x.classList.add('db')}});
+    [0,1].forEach(function(k){var b=$('[data-sum="'+k+'"]',root);if(b)b.textContent=cnt[k]?sum[k]+'타':'–'});
+    var m=$('#rsum',root);if(m)m.textContent=cnt[0]+cnt[1]?(sum[0]+sum[1])+'타 ('+(over>0?'+':'')+(over||'±0')+') · '+(cnt[0]+cnt[1])+'홀':'';
+  }
+  $$('.hp',root).forEach(function(i){i.addEventListener('input',card)});
+  $$('.hs[data-h]',root).forEach(function(i){i.addEventListener('input',card)});
   $$('.hs[data-h]',root).forEach(function(i){i.addEventListener('input',function(){var s=0,n=0;$$('.hs[data-h]',root).forEach(function(x){var v=+x.value;if(v>0){s+=v;n++}});if(n)$('#rtot',root).value=s})});
   $$('.hp',root).forEach(function(i){i.addEventListener('input',function(){var s=0;$$('.hp',root).forEach(function(x){s+=(+x.value>=3&&+x.value<=6)?+x.value:4});$('#rpar',root).value=s})});
   /* 고른 사진: 이어서 더 고를 수 있고 한 장씩 뺄 수 있음 */
   var pf=$('#rph',root),pv=$('#rphv',root),newPh=false;
-  function thumbs(){pv.innerHTML=PH.map(function(u,i){return '<span class="pht"><img src="'+esc(u)+'" alt="고른 사진 '+(i+1)+'"><button type="button" data-phx="'+i+'" aria-label="사진 '+(i+1)+' 빼기">×</button></span>'}).join('');pf.disabled=PH.length>=3}
+  function thumbs(){pv.innerHTML=PH.map(function(u,i){return '<span class="pht"><img src="'+esc(u)+'" alt="고른 사진 '+(i+1)+'"><button type="button" data-phx="'+i+'" aria-label="사진 '+(i+1)+' 빼기">×</button></span>'}).join('');pf.disabled=PH.length>=3;pf.parentNode.classList.toggle('full',PH.length>=3);if(PH.length)$('.rf .rd3',root).open=true}
   pv.addEventListener('click',function(e){var b=e.target.closest('[data-phx]');if(!b)return;e.stopPropagation();PH.splice(+b.getAttribute('data-phx'),1);thumbs()});
   pf.addEventListener('change',function(){var fs=Array.prototype.slice.call(pf.files,0,3-PH.length),left=fs.length,add=[];if(!left)return;
     fs.forEach(function(f,i){shrink(f,function(u){add[i]=u;if(--left)return;add=add.filter(Boolean);if(add.length)newPh=true;else toast('사진을 읽지 못했어요');PH=PH.concat(add).slice(0,3);pf.value='';thumbs()})})});
@@ -1256,7 +1272,9 @@ function bindRounds(root,cid,after,ed){
     if(ed.holes)$$('.hs[data-h]',root).forEach(function(x,i){x.value=ed.holes[i]||''});
     if(ed.pars)$$('.hp',root).forEach(function(x,i){x.value=ed.pars[i]||4});
     if(ed.cost||ms0.length)$('.rf .rd1',root).open=true;
-    if(ed.holes||ed.putts||ed.memo)$('.rf .rd2',root).open=true;
+    if(ed.holes||ed.putts)$('.rf .rd2',root).open=true;
+    if(ed.memo)$('.rf .rd3',root).open=true;
+    card();
     PH=(ed.photos||[]).slice();thumbs();$('#rsave',root).textContent='수정한 내용 저장하기';
   }
   /* 스코어카드 불러오기: 읽은 값으로 칸만 채우고 저장은 직접 */
@@ -1273,7 +1291,7 @@ function bindRounds(root,cid,after,ed){
       $$('.hs[data-h]',root).forEach(function(x,i){x.value=holes[i]||''});
       var tot=holes.length===18?mine.total:(r.total||(mine?mine.total:0));if(tot)$('#rtot',root).value=tot;
       $$('.rmt',root).forEach(function(x,i){var m=others[i];if(!m&&!others.length)return;$('.rmn',x).value=m?m.n||'동반자 '+(i+1):'';$('.rms',x).value=m&&m.total&&(m.holes.length!==9)?m.total:''});
-      return {tot:tot,n:holes.length,mates:others.length}}
+      card();return {tot:tot,n:holes.length,mates:others.length}}
     var x=scores(0);
     if(x.n)got.push(x.n+'홀 타수');if(x.tot)got.push('스코어 '+x.tot+'타');
     if(x.mates)got.push('동반자 '+Math.min(x.mates,3)+'명');
@@ -1281,7 +1299,7 @@ function bindRounds(root,cid,after,ed){
     if(r.cost){$('#rcost',root).value=r.cost;got.push('총 비용')}
     if(x.mates||r.cost)$('.rf .rd1',root).open=true;
     if(x.n||r.putts)$('.rf .rd2',root).open=true;
-    if(r.rel){$$('.hs[data-h]',root).forEach(function(i){i.value=''});got.push('파 대비 18홀')}
+    if(r.rel){$$('.hs[data-h]',root).forEach(function(i){i.value=''});card();got.push('파 대비 18홀')}
     msg.textContent=(got.length?'채운 항목: '+got.join(', ')+'. 저장하기 전에 꼭 맞는지 확인해 주세요.':'읽을 수 있는 내용을 찾지 못했어요. 직접 입력해 주세요.')+(r.needPar?' 파 줄을 읽지 못해 홀별 타수는 비워 뒀어요.':'')+(r.check&&r.check.length?' 합계와 맞지 않거나 못 읽은 부분이 있어요: '+r.check.join(', ')+'.':'');
     if(r.rel)relPanel(r);
     var url=/https:\/\/[^\s<>"']+/.exec(text);
@@ -1308,7 +1326,7 @@ function bindRounds(root,cid,after,ed){
       if(!bad.length&&par.every(function(x){return x===4})&&!box.dataset.ok){box.dataset.ok='1';w.textContent='파 3·5 홀을 아직 바꾸지 않았어요. 정말 모두 파4라면 한 번 더 눌러 주세요.';return}
       if(bad.length){w.textContent=(bad.length>1?'전반·후반':bad[0]?'후반':'전반')+'의 파 합계가 카드와 달라요. 파 3·5 홀을 다시 확인해 주세요.';return}
       $$('.hs[data-h]',root).forEach(function(x,i){x.value=par[i]+r.rel[i]});
-      $$('.hp',root).forEach(function(x,i){x.value=par[i]});$('#rpar',root).value=r.parSum[0]+r.parSum[1];$('.rf .rd2',root).open=true;
+      $$('.hp',root).forEach(function(x,i){x.value=par[i]});$('#rpar',root).value=r.parSum[0]+r.parSum[1];$('.rf .rd2',root).open=true;card();
       w.textContent='홀별 타수를 채웠어요.';});
   }
   function scanFile(f){
