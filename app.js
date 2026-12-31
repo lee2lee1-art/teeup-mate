@@ -1500,7 +1500,7 @@ function placeHTML(p){
 function openOverlay(html){
   var sh=$('#sheet');sh.innerHTML=html;$('#overlay').hidden=false;document.body.style.overflow='hidden';sh.scrollTop=0;
   var hs=$$('.blk > h3',sh);if(hs.length>=3){var nav=document.createElement('nav');nav.className='stabs';nav.setAttribute('aria-label','바로가기');
-    hs.forEach(function(h,i){var b=h.parentNode;b.id='blk'+i;var t=Array.prototype.filter.call(h.childNodes,function(n){return !(n.classList&&n.classList.contains('n'))}).map(function(n){return n.textContent}).join('').trim().replace(/^골프장 /,'');var a=document.createElement('button');a.textContent=t.length>9?t.split(/[·\s]/)[0]:t;a.addEventListener('click',function(){var hd=$('.shead',sh);sh.scrollTo({top:b.offsetTop-(hd?hd.offsetHeight:0)-48,behavior:'smooth'})});nav.appendChild(a)});
+    hs.forEach(function(h,i){var b=h.parentNode;b.id='blk'+i;var t=Array.prototype.filter.call(h.childNodes,function(n){return !(n.classList&&n.classList.contains('n'))}).map(function(n){return n.textContent}).join('').trim().replace(/^골프장 /,'');var a=document.createElement('button');a.textContent=/^주변 /.test(t)?t.split(/[·\s(]+/).slice(0,2).join(' '):t.length>9?t.split(/[·\s]/)[0]:t;a.addEventListener('click',function(){var hd=$('.shead',sh);sh.scrollTo({top:b.offsetTop-(hd?hd.offsetHeight:0)-48,behavior:'smooth'})});nav.appendChild(a)});
     var hd=$('.shead',sh);if(hd){hd.appendChild(nav);
       var bs=$$('button',nav),cur=-1;
       var edge=function(){nav.classList.toggle('more',nav.scrollLeft+nav.clientWidth<nav.scrollWidth-4)};
