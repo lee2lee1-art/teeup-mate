@@ -4,6 +4,18 @@
 var LIB='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 
 function norm(s){return String(s||'').toLowerCase().replace(/[\s·•\-_.&()]/g,'').replace(/컨트리클럽|골프클럽|골프장|골프앤리조트|골프리조트|컨트리|클럽|countryclub|golfclub|c\.?c|g\.?c/g,'')}
+/* 카드 제목 → 골프장. 같은 이름이 여럿이면 후보를 돌려줘 고르게 함 */
+function matchCourse(title,courses){
+  var raw=String(title||'').replace(/\((구|노캐디)[^)]*\)?/g,' '),t=norm(raw.replace(/[가-힣]\s?[프므]\s?클럽/,'골프클럽')).replace(/[^0-9a-z가-힣]/g,''),L=(courses||[]).map(function(c){return {id:c.id,name:c.name,k:norm(String(c.name).replace(/\([^)]*\)/g,''))}});
+  if(t.length<2)return [];
+  var ex=L.filter(function(c){return c.k===t});if(ex.length)return ex;
+  var inn=L.filter(function(c){return c.k.length>1&&t.indexOf(c.k)>=0}).sort(function(a,b){return b.k.length-a.k.length});
+  if(inn.length&&inn[0].k.length>=3)return inn.filter(function(c){return c.k===inn[0].k});
+  var out=t.length>=3?L.filter(function(c){return c.k.indexOf(t)>=0}):[];if(out.length)return out.slice(0,4);
+  function ed(a,b){var p=[],i,j;for(j=0;j<=b.length;j++)p[j]=j;for(i=1;i<=a.length;i++){var q=[i];for(j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[b.length]}
+  var best=9,near=[];L.forEach(function(c){if(Math.min(c.k.length,t.length)<4)return;var e=ed(c.k,t);if(e>Math.max(1,Math.floor(t.length/5)))return;if(e<best){best=e;near=[]}if(e===best)near.push(c)});
+  return near.slice(0,4);
+}
 function findCourse(text,courses){
   var t=norm(text),best=null,len=1;
   (courses||[]).forEach(function(c){var k=norm(c.name);if(k.length>len&&t.indexOf(k)>=0){best=c.id;len=k.length}});
@@ -42,7 +54,9 @@ var LABEL=/^(out|in|par|hole|total|tot|putt?s?|파|홀|합계|전반|후반|퍼�
 function nameOf(line){var m=/^\s*([가-힣]{2,4}|[가-힣]|[A-Za-z]{2,10})(?=[\s*+\-\d])/.exec(line);return m&&!LABEL.test(m[1])?m[1]:''}
 function isHoleNo(v){return v.every(function(x,i){return x===i+1})||v.every(function(x,i){return x===i+10})}
 function parse(text,courses,today){
-  if(last&&last.grid&&last.text===text){var o=parseText(text,courses,today);return applyGrid(o,last.grid)}
+  if(last&&last.grid&&last.text===text){var o=parseText(text,courses,today),g=last.grid;applyGrid(o,g);
+    if(g.type==='card'){var m=matchCourse(g.title,courses);o.date=g.date||'';o.cost=0;o.cid=m.length===1?m[0].id:null;o.cands=m.length>1?m:[]}
+    return o}
   return parseText(text,courses,today);
 }
 function parseText(text,courses,today){
@@ -98,6 +112,7 @@ function parseText(text,courses,today){
 /* ---------- 칸 단위 읽기: 실제 앱 화면(스마트스코어 카드, 골프존 스코어표) ---------- */
 function pixels(cv){var d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data,W=cv.width,H=cv.height;
   return {W:W,H:H,lum:function(x,y){var i=(y*W+x)*4;return (d[i]*3+d[i+1]*6+d[i+2])/10},
+    lo:function(x,y){var i=(y*W+x)*4;return Math.min(d[i],d[i+1],d[i+2])},rgb:function(x,y){var i=(y*W+x)*4;return [d[i],d[i+1],d[i+2]]},
     sat:function(x,y){var i=(y*W+x)*4;return Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])}}}
 /* 켜진 위치들을 구간 [시작,끝]으로 묶음 */
 function runs(n,on,gap){var out=[],a=-1,last=-1;for(var i=0;i<n;i++)if(on(i)){if(a<0)a=i;else if(i-last>gap){out.push([a,last]);a=i}last=i}if(a>=0)out.push([a,last]);return out}
@@ -126,8 +141,9 @@ function zonGrid(px){
 function parMark(px,x,y,cw,h){
   var x0=Math.round(x+cw*0.2),x1=Math.round(x+cw*0.8),y0=Math.round(y+h*0.04),n=Math.round(h*0.22),
     on=function(i,j){return px.lum(i,j)>175&&px.sat(i,j)<70};
-  var rows=runs(n,function(i){for(var a=x0;a<x1;a++)if(on(a,y0+i))return true;return false},1).filter(function(r){return r[1]<n-1&&r[1]-r[0]<h*0.14});
-  if(rows.length!==1)return rows.length?0:4;
+  var rows=runs(n,function(i){for(var a=x0;a<x1;a++)if(on(a,y0+i))return true;return false},1);
+  /* 배경이 밝아 표시와 구분되지 않으면 짐작하지 않음 */
+  if(!rows.length)return 4;if(rows.length>1||rows[0][1]>=n-1||rows[0][1]-rows[0][0]>=h*0.14)return 0;
   var j=y0+((rows[0][0]+rows[0][1])>>1),w=runs(x1-x0,function(i){return on(x0+i,j)},1);
   if(w.length!==1)return 0;var f=(w[0][1]-w[0][0]+1)/cw;
   return f<0.16?3:f<0.45?5:0;
@@ -151,7 +167,7 @@ function loungeGrid(px){
     if(rows[n+1][0]-rows[n][1]>W*0.02)return null;
     var o={par:[],score:[]};for(var i=0;i<9;i++){var c=x0+cw*(i+0.5);o.par.push(cell(c,rows[n],cw*0.7));o.score.push(cell(c,rows[n+1],cw*0.7))}
     var t=(R[0]+R[1])/2,w=(R[1]-R[0])*0.8;o.parT=cell(t,rows[n],w);o.scoreT=cell(t,rows[n+1],w);out.push(o)}
-  return {type:'lounge',halves:out,photo:{x:L[0],y:0,w:R[1]-L[0],h:rows[0][0]}};
+  return {type:'lounge',at:{s:(R[1]-L[0]+1)/1443,ox:L[0]-36*(R[1]-L[0]+1)/1443,oy:rows[0][0]-1264*(R[1]-L[0]+1)/1443},halves:out,photo:{x:L[0],y:0,w:R[1]-L[0],h:rows[0][0]}};
 }
 function smartGrid(px){
   var W=px.W,H=px.H,white=function(x,y){return px.lum(x,y)>150&&px.sat(x,y)<70};
@@ -167,9 +183,9 @@ function smartGrid(px){
     var x0=thin.filter(function(t){return thin.some(function(u){return Math.abs(u-t-cw)<cw*0.08})})[0],cells=[];
     if(x0===undefined)return null;if(x0-cw>0&&x0>W*0.1)x0-=cw*Math.round((x0-W*0.05)/cw);
     for(var k=0;k<9;k++)cells.push({x:x0+cw*k+cw*0.14,y:y0+h*0.3,w:cw*0.72,h:h*0.66,dark:false});
-    return {score:cells,marks:cells.map(function(c,k){return parMark(px,x0+cw*k,y0,cw,h)}),scoreT:{x:x0+cw*9+cw*0.12,y:y0+h*0.18,w:cw*0.72,h:h*0.64,dark:true}};
+    return {x0:x0,y0:y0,cw:cw,score:cells,marks:cells.map(function(c,k){return parMark(px,x0+cw*k,y0,cw,h)}),scoreT:{x:x0+cw*9+cw*0.12,y:y0+h*0.18,w:cw*0.72,h:h*0.64,dark:true}};
   });
-  return out[0]&&out[1]?{type:'smart',halves:out}:null;
+  return out[0]&&out[1]?{type:'smart',halves:out,at:{s:out[0].cw/82,ox:out[0].x0-44.5*out[0].cw/82,oy:out[0].y0-712*out[0].cw/82}}:null;
 }
 /* 한 칸을 검은 글자·흰 바탕으로 크게 오려냄 */
 function crop(cv,c){
@@ -192,6 +208,194 @@ function takeMinus(o){
     return c!==main&&c.x1<main.x0+2&&w>=7&&w>h*1.4&&h<mh*0.3&&cy>main.y0+mh*0.2&&cy<main.y1-mh*0.2&&main.x0-c.x1<mh*0.7})[0];
   if(!m)return false;m.px.forEach(function(i){p[i*4]=p[i*4+1]=p[i*4+2]=255});x.putImageData(d,0,0);return true;
 }
+/* ── 정해진 양식 전용 인식기 ──
+   스마트스코어 공유 카드(share)·사진 카드(photo)·종이 카드(paper), G 라운지(lounge)는 늘 자리가 같아서
+   정해진 자리의 숫자를 미리 저장해 둔 숫자 모양(GL)과 비교해 읽음. 파+파 대비 타수가 카드의 합계와 맞아야 통과 */
+var GL=['1000004ffc0000001bfaf8000000ae40fa0000003200fc0000000000fc0000000000fc0000000000fc0000000000fc0000000000fc0000000000fc0000000000f80000000000fc0000000000fc0000000000f8000',
+'20006affa2000009fb44df40000fb1001ba0006e200004f00000000008f0000000002e8000000000bf4000000008f500000000af6000000008fc000000006fa000000004fb000000002ee5444442008ffffffff80',
+'00000affc4000002ee64af700009f2000ad1002ea00002f4004f000000cc006f0000008c00cf0000008c00af0000008c004f0000008c004f000000cc003f800002f8000be2000af30006fc448f9000004cfff8000',
+'4000002effa0000001bfffc0000005ffffc000000efeefc00000cfe2cfc00004ff80cfc0001cfc10cfc0006ff600cfc003ffa000cfc00cffc888efe86cffffffffffc3444444dfd430000000cfc000000000cfc00',
+'500ffffffff0002ffffffff0008ff7444440008fe2000000008fc0000000008fd5fffa3000efffceffe200fff602bffa004430001dff000000000cff00c860001dfe00effa44bff8002effffffe20002afffe6000',
+'1000004cfe2000003bfffe200003fffffc000004fa4ffd100002600ffc000000000ffc000000000ffc000000000ffc000000000ffc000000000ffc000000000ffd100000000ffe200000000fff300000000ffe200',
+'30004cffc400000bfa44af70003f80000ad10028000008f40000000008e2000000036f80000003cff800000003ccec700000000028f30000000000fc0066000000cc00af200004f6003fe8448fc100008ffff8000',
+'00002affa2000005fd44ff40000ed1005fe0006f600006f6008e200004f800ac000000c800fc000000ce00fc000000cf00cc000000ca008c000004f8006f600006f6000ed1001de00007fd44df7000006effe6000',
+'60002affe6000009ffffffe2002fff84dffa00cfe4001dff00ffc000000008ff44cffa5008ff9ffefff608fffb426ffe08ffd10008ff44ffc00004ff80efd1001dff406ffb44bffe000effffffe200006efffa200',
+'70cffffffffc00cffffffffc00344444affc00000000aff600000002efc000000008ff600000003ffa00000000aff200000003ffa000000008ff400000002ffa00000000aff300000002ffa00000000afe2000000',
+'00008cffc400001cffffffc1006ffc46eff602eff2004ffc04ff80000cff4cff800008ff4cff200008ff6cff000008ff6cff400008ff44ff800008ff43ffc2002ffc00affc44cff6001cffffffc100008ffff8000',
+'40000004ff000000002eef00000000ad5f00000005f64f0000000db14f0000006e204f000004f4004f00000cc0004f0000ae40004f0003fe44447f8413ffffffffff304444447f44000000004f00000000004f000',
+'20006effe600000effffffe2006ffb44bff800cfe2002efe004860000cfc000000006ff800000002ffe20000002eff40000002efe40000002eff20000003efe40000002effa44444008fffffffff008fffffffff0',
+'30004cffc800001cffffffd1006ffc44affa00cff2000ffc000000000ffc00000144bff7000004fffe30000004fffea1000001446ffc2000000008ff41bcc0000aff40affa448fff303ffffffffa00008ffffc400',
+'500ffffffff0000ffa888880000ff4000000000ff4000000000ff3000000000ffccc6100000ccccdfd60000000017ff2000000001df8000000000cf8000000000cf8004000008ff0008fa88afe200008affe82000',
+'40000008fc000000002efc00000000ceec00000004f4cc0000002e80cc0000008e20cc000004f800cc00002ec000cc00008f4000cc0000ce8888ee8600cffffffffc00000000cc0000000000cc0000000000cc000',
+'30028effa600000fe88affa0000820004ff0000000004ff0000000004ff000000001bf60000003cde400000003ccfd60000000005ff2000000000cf8000000000cf8008600002ef4008fe888efa000028effa2000',
+'6000048ffe8000005fc446c00004fe0000000008f4000000000fc0241000006f76efda00008ffe008fc0008fe2000cf1008fc0000cf4008fa0000cf4000fc0000cf2000af5005fe00002ff46ff2000002afe82000',
+'20008cffc400000cf888ff80000800004fc0000000000fc0000000002fc000000000afb000000002ff600000002ef800000002efe00000000efe20000000afc20000000afc000000004ff8888882004ffffffff40',
+'40000004ff000000000fff00000000ccff00000006f4ff0000002f80ff000000ee00ff000007f200ff00001da000ff0000ae2000ff0000ceccccffc900688888ff8600000000ff0000000000ff0000000000ff000',
+'6000048ffc6000004ff888c00004fc000000000ae0000000001d828c8400004faeccef70004ff8002fd1004fe0000af4004f800008f4004f800008f4002ec00008f4000af4004fc00004ff88ff40000048ff84000',
+'00002affa6000002efa8ef600008f8004fc0000fe2000cf2000fc00006f8000fc00004f8006fc00004f8006fc00004f8000fc00004f8000fc00006f8000fe2000cf20008f8002ec00002efa8ef6000002affa2000',
+'708ffffffff8004888888ef8000000002ef0000000008f8000000001df5000000006fd100000000cfa000000003ff300000000afa000000001df4000000008fd100000002ef4000000004fc000000000cf8000000',
+'90004cff84000008fc88ff40002ef0004fa0004f80000cd1004f800008f4004f80000af4003fa0002ff4000bf844eef40002cefe88f3000002420ac0000000004f9000000000cf00000c888ff4000006fff840000',
+'40000008ff400000002fff40000000aeff40000009f2ff4000002ec0ff400000cf00ff400006f700ff40002fb100ff4000cf4000ff4000fe8888ffa800ffffffffff00444444ff7400000000ff4000000000ff400',
+'600006cffa400002cfeccce00008fd200040000fe200000000cf9144300000cf6dfffc2000cffa88efc000cfc0002ef000cf90000cf300cf00000cfc00cf60002ef0000fd3006fe00008ffccfd2000008effa2000',
+'3004afffe800009efcceff6000ca3002dfe0000000004ff0000000006fe000000348fd6000000cffe2000000068cff40000000027fe0000000004ff9006000004ff600ca30027ff0009ffcceff800008afffe8000',
+'1000004ff400000016eff40000004faff4000000260ff4000000000ff4000000000ff4000000000ff4000000000ff4000000000ff4000000000ff4000000000ff4000000000ff4000000000ff4000000000ff4000',
+'00006fffc4000005ffcdfe50006ffa01afc0008ff0000ff400ff40000ff400ff40000efd00ff400008ff00ff400008ff00ff40000efd00ff40000ff4008ff0000ff4006ffa01afc00005ffcdfe5000006fffc4000',
+'500cffffffc0000cfccccc90000cf0000000000cf0000000002df0000000008ffcccc410004c888aff80000000004ff4000000000ef70000000008ff000000000ff400f71001aff300efdccdfe500048efffc4000',
+'400000004ff400000003eff40000000afff40000004fcff4000002fc0ff400000af50ff400006fc00ff40002ec000ff4000af6000ff4006ffccccff4008ffffffff4000000000ff4000000000ff4000000000ff40',
+'5000cfffffff0000cfcccccc0000cf0000000000cf0000000001df0000000004ffcccc610002e8888ffa0000000004ef8000000000afacc30000004ffff4000000cf800c72000aff600afecccff600028cfffc600',
+'400000008ff000000006fff00000000efff00000008fcff0000006f84ff000001de24ff00000af804ff00004f8004ff0000ef3004ff00ccffcccdffccffffffffffff00000004ff0000000004ff0000000004ff00',
+'6000008afffa400008ffccdf80000ff600142000cf6000000004ff0344100004fccfffd60008fffa8cff400cff6000cf800cfe00006fecc9f800004ffff8ff00008fc003ffd104df60003efdcffd000004afffa20',
+'500cfffffff4004ff8888882004ff0000000004f80000000004f8044200000afacffe83000cffc48eff3009c80002efa0000000006fc0000000002fc009c600008fc00cfc0000cf8002efc88ffe200008ffff4000',
+'30006afe82000008ffaeff40004fe2004fc0006820000cf4000000000cf4000000008fc0000004fff800000002affe60000000002ef40000000004fc0068200004fc00cf80002ef4002efe88efe20002afffe6000',
+'30018effe610000bffffffb0008ffa88eff400ffe0003ff8000000004ff800000346fff000000cfffc30000009cdffe2000000016ffe000000000fff03ffe0001fff10fffe88effc002ffffffff200038effe8300',
+'4000002efff00000009ffff0000004fffff000001cfefff000008ff4fff00002ffb0fff0000cff20fff0006ff600fff001dfd100fff008ffffffffff88ffffffffff84888888fff840000000fff000000000fff00',
+'500ffffffff0000ffffffff0000ffa888880008ff4000000008ff0488000008ffdffffa0008fffaafff4000882007ffc000000000fff000000000cff00fff1001fff008ffe88eff8000bffffffb000018effe6100',
+'80018effe810000bffffffb0008ffa24eff800fff1001ffe008ff2002ff8002ffd66dff20003cffffc30002effddffe200eff6116ffe04ffc0000cff44ffe0000eff40fffa22afff002ffffffff200038effe8300',
+'90018effa600002dffffff9000cffa88eff403ffe0001ffe04ff80000fff03ffa0001fff40fff702cfff404ffffffcff4005effe58ff100000000fff00ffe1005ff800cffe8afff0000dffffff5000018effa4000',
+'00006effa6000005ffeeff50000ff2008fe000afa0000af800ff000004fc00ff000000ff00ff000000ff00ff000000ff00ff000000ff00ff000004fc00afa0000af8000ff2008ff00005ffeeff5000006effa6000',
+'20006affe6100005ffeeffa0000ff2002ff0006fa0000af80000000008f8000000001ff000000002cf800000000afe000000007ff200000008fe200000008fe200000008fe200000006fffccccc6008ffffffff80',
+'500afffffff0000ffdccccc0000ff4000000000ff4000000002fc0000000004fdafffa00004ffc88ffa0000460005ff4000000000afa0000000004fc007c90000afa004fe4006ff20008ffefff8000007cffc5000',
+'600048ffe7200002ffffffe0000cfa002ef4004fd10005c900cf4000000000cf58effd2000cfef88ffe200cff5002cf800cfa00004fc00cf400004fc006fa00006fc002ff6004ef40006ffeeff8000005cffc7000',
+'80007cffc7000008ffeeff80002ff6006ff2004fc0000cf4004fc0000cf4000ef9009fe00002afccfa200006ffccff60005ff6006ff500cf400004fc00cf400004fc00cfe2002efc001effccffe100027effe7200',
+'90007cffc4000008ffefff60004fe4006ff200cf60000af600cf400004fc00cf40000afc008fc2005ffc002eff8cfefc0002dffe85fc0000000004fc009c50001df4004fe200afc0000effffff2000027eff73000',
+'80007cffc4000008feccff20002fe2002ef0004f40000cf0004f80000cf00008f8449f600000dffffb00001cfb88df60006f71001bf300cf000004f800cf000004fc008f80000cf4001efdccef8000027effc7000',
+'00006affe6100005ffffffb0004ffa22aff400aff1000efe00ff800008ff03ff600000ff44ff000000ff44ff000000ff43ff600000ff40ff800008ff20aff1000efe004ffa22aff40005ffffffb000006affe6100',
+'00001affa1000000cfcafc000006f9009fa0000ff0000ff0000ff0000df3004fe0000cf4004fc0000cf4004fc0000cf4004fe0000cf4000ff0000ff3000ff4000ff00006f9009f800000cfccfc0000001affa1000',
+'100046cf80000006ffff8000000488ff8000000000ff8000000000ff8000000000ff8000000000ff8000000000ff8000000000ff8000000000ff8000000000ff8000000000ff8000000cccffecc0000ffffffff00',
+'20017cffa200004dfecffd20004d9002ef60000100009f80000000008f8000000000af8000000002ef3000000007fa000000005fe400000003ff600000002cf800000002df800000004cfe8cfff8008ffffffff80',
+'30027cffa300000efe8fff0000066000bf80000000008fc0000000009f800000044afc0000000fffe1000000088cfe20000000005fe0000000000ff3000000000ff4001f60009ff0002effefff4000028fffa4000',
+'4000000cff400000006fff40000002eeef4000000bf7cf4000004fc0cf400001ef40cf400008f800cf40002fe000cf4000efa446ff7400ffffffffff00444444df7400000000cf4000000000cf4000000000cf400',
+'5000ffffffc00000ffffffc00002f80000000008f80000000008f82430000008feeffa000006da8aefb1000010003ef4000000000cf8000000000cf8000100001df6002c8000bfe2005effefff6000028effc5000',
+'600005cffa2000007ffccfe00002ff4005200008f8000000000ff0000000000ff1688300002ffbffff40003ffd206ff1000ff2000df4000ff0000cf4000cf4000cf40006fc102ff10000afc8ef60000016efc5000',
+'708ffffffff8006ffffffff6000000004fc000000001df1000000008f8000000000ff0000000006fc000000000cf4000000001df4000000004fc0000000004fc000000000cfc000000000cfb000000000cf800000',
+'80003affc4000000ffa8ef400008f9002fe00008f0000ff00008f9000fe00000ef829f4000004ffef6000002edaefe20000cf202bfe0003fc0000df4004fc0000cf4001ff2000ff30006fe88efa000005cffc5000',
+'90004cfe61000004ffacfc00001ff2009f60004fc0000ff0004fc0000ff1004fd0002ef4001ff802dff40004ffffbef4000038861ef2000000000ff0000000008f8000025002df20000efecff70000028ffc60000',
+'000017ffa3000000bf76ee000003f6003f60000ce2000cc0000cc00008f0000fa00008f0000f800008f0000f800008f0000fb00008f0000cc00008f0000ce2000cc00003f6003f600000bf77ee00000017ffa3000',
+'100047ff00000000ffff00000000008f00000000008f00000000008f00000000008f00000000008f00000000008f00000000008f00000000008f00000000008f00000000008f00000008ccefcc80000ffffffff00',
+'40000005ff000000001dff000000008f8f00000006f78f0000002ec08f000000bf208f000004f8008f00001cc2008f00006f7444af4300cffffffffc00000000af00000000008f00000000008f00000000008f000',
+'5000cfffff800000ce8888400001da0000000004f80000000004f83420000004feffeb200002ba22afc0000000000af40000000006f80000000004f80000000006f6000940004ef0004df888ef5000017cffa5000',
+'600015cfe8100000bfc88e600003f6000200000cc0000000000f90000000000f83887200000fdf88fe20000fd6007f80000f80000cc0000f80000cf0000ea0000cc00006f3003fa00000ee76ee20000027ffa3000',
+'800027ffa5000000ee64ef300004f6001dc00004f4000ac00003f6000ca00000bf616f2000001dfdf8000001cc8bfc100008d1007ea0000f800009f0000f800008f0000db00009f00007fe64af7000005affe6000',
+'90005aff71000002fe47fb00000cd1005f60000f80000cc0000f800009f0000f900009f0000ce2007ff00002ef8cddf00000278618f0000000000cc0000000002e8000012000bf300006e88cf5000001affc40000',
+'60004cfff8000000fe906ed10009e20002fa003f80000043004f0000000000cf08effc0000cf8ea6cea100cfe20006fa00cf400000fc008f0000004c004f200000fc003fe20008fa0003fe93cfd100004cfff8000',
+'500afffffff0000ffccccc30000fa0000000000f40000000000f40000000008faeffe600008ffc4cdf60002430001bf20000000004f80000000004f80023000004f8008f50001bf2002ffc06df700002afffe6000',
+'60006efff8000004fd60cf70002db10006f6008f40000142008c0000000000fc28fff80000fdbd88cec000ffb10006f600ff400002e800fc000000cc008f400004f8006fb1001bf60007fd66df7000006efff8000',
+'70cffffffffc003ccccccefa000000000af3000000000fc0000000008f0000000004f8000000000af2000000003fa0000000008e4000000004e8000000000af3000000006fa000000000ef4000000006f80000000',
+'80004ffff8000003fc33cfd1003fa0000af4004f800002f4004f800008f40006f8204fc00000afdcea30001aec66cea1004fc00008f800cf000000fc00cf0000007c00af800002fa001dfc33cef400008ffffc600',
+'9002afffe600002ffc6cdf7000af60001bf200fd100004f800fc000004f800fc000004fc00af50001bff002dfc8cdbda0002afff82c80000000002e80023000006f6008f50001dd0002ffc06dd100002afffe2000',
+'000037ff73000003fd44df30000ff0009f70000ff0000ff000cf40000df000cf400004f900cf400004fc00cf400004fc00cf400004f900cf40000df0000ff0000ff0000ff0009f700003fd44df30000037ff73000'];
+function many(a,d,n){var o=[];for(var i=0;i<n;i++)o.push(a+d*i);return o}
+var LAY={
+  share:{w:909,h:919,dh:31,mode:'w',half:39,cols:[many(85,82,9)],rows:[[746.5],[831.5]],sum:823,sumMode:'k',date:[380,34,790,76,25,'w'],title:[36,505,740,628]},
+  photo:{w:1800,h:2400,dh:28,mode:'w',half:36,cols:[many(226.8,73.97,9),many(1042.7,73.97,9)],par:1418,rows:[[1517,1617,1717,1817]],sums:[918,1733],date:[780,108,1020,142,20,'w'],title:[450,52,1350,110],names:[36,150]},
+  paper:{w:1800,h:1200,dh:25,mode:'k',half:29,cols:[many(210,60,9)],par:362,rows:[[432,500,568,636]],block:434,sum:762,date:[645,28,860,70,28,'k'],title:[90,165,350,225],names:[45,155]},
+  lounge:{w:1515,h:1894,dh:27.5,mode:'k',half:62,cols:[many(256,128.4,9)],par:1324.5,rows:[[1447.5]],block:351,sum:1413,date:[90,100,550,165,34,'v'],title:[90,945,1000,1030]}
+};
+function inkOf(px,mode){
+  return mode==='k'?function(x,y){return px.lum(x,y)<135}:mode==='v'?function(x,y){return px.lo(x,y)>241}:function(x,y){return px.lo(x,y)>188}}
+/* 상자 안에서 이어진 덩어리 찾기 */
+function blobs(px,b,mode){
+  var x0=Math.max(0,Math.round(b[0])),y0=Math.max(0,Math.round(b[1])),x1=Math.min(px.W,Math.round(b[2])),y1=Math.min(px.H,Math.round(b[3])),w=x1-x0,h=y1-y0,out=[];
+  if(w<2||h<2)return out;var ink=inkOf(px,mode),m=new Uint8Array(w*h),x,y;
+  for(y=0;y<h;y++)for(x=0;x<w;x++)if(ink(x0+x,y0+y))m[y*w+x]=1;
+  for(var i=0;i<w*h;i++)if(m[i]===1){var st=[i],pt=[],l=w,r=0,t=h,d=0;m[i]=2;
+    while(st.length){var c=st.pop(),cx=c%w,cy=(c-cx)/w;pt.push(c);if(cx<l)l=cx;if(cx>r)r=cx;if(cy<t)t=cy;if(cy>d)d=cy;
+      for(var dy=-1;dy<2;dy++)for(var dx=-1;dx<2;dx++){var nx=cx+dx,ny=cy+dy;if(nx>=0&&ny>=0&&nx<w&&ny<h&&m[ny*w+nx]===1){m[ny*w+nx]=2;st.push(ny*w+nx)}}}
+    var g=new Uint8Array((r-l+1)*(d-t+1));pt.forEach(function(c){var cx=c%w;g[((c-cx)/w-t)*(r-l+1)+cx-l]=1});
+    out.push({x:x0+l,y:y0+t,w:r-l+1,h:d-t+1,n:pt.length,g:g})}
+  return out.sort(function(a,b){return a.x-b.x});
+}
+/* 붙어 있는 두 숫자는 가장 얇은 세로줄에서 나눔 */
+function split(b){
+  if(b.w<b.h*1.05)return [b];
+  var best=1e9,at=0;for(var x=Math.round(b.w*0.35);x<b.w*0.65;x++){var n=0;for(var y=0;y<b.h;y++)n+=b.g[y*b.w+x];if(n<best){best=n;at=x}}
+  function part(a,z){var w=z-a,g=new Uint8Array(w*b.h);for(var y=0;y<b.h;y++)for(var x=0;x<w;x++)g[y*w+x]=b.g[y*b.w+a+x];return {x:b.x+a,y:b.y,w:w,h:b.h,g:g}}
+  return [part(0,at),part(at,b.w)];
+}
+/* 숫자 모양을 높이 14 × 너비 12 칸으로 맞춤 */
+function glyph(b){
+  var o=[],k=b.h/14,ox=(b.w-12*k)/2;
+  for(var y=0;y<14;y++)for(var x=0;x<12;x++){var s=0;
+    for(var j=0;j<4;j++)for(var i=0;i<4;i++){var gx=Math.floor(ox+(x+(i+0.5)/4)*k),gy=Math.floor((y+(j+0.5)/4)*k);if(gx>=0&&gx<b.w&&gy<b.h&&b.g[gy*b.w+gx])s++}
+    o.push(Math.min(15,s))}
+  return o;
+}
+function digit(b){
+  var g=glyph(b),best=99,d=null,by={};
+  GL.forEach(function(t){var s=0;for(var i=0;i<168;i++)s+=Math.abs(g[i]-parseInt(t.charAt(i+1),16));s/=168;var n=+t.charAt(0);if(by[n]===undefined||s<by[n])by[n]=s;if(s<best){best=s;d=n}});
+  var sec=99;for(var k in by)if(+k!==d&&by[k]<sec)sec=by[k];
+  return best<3.2?{d:d,e:best,gap:sec-best}:null;
+}
+/* 한 칸 읽기: 숫자 / 'x'(치지 않은 홀) / null(못 읽음) */
+function cellNum(px,cx,cy,half,dh,mode){
+  var bs=blobs(px,[cx-half,cy-dh*0.75,cx+half,cy+dh*0.75],mode),mid=function(b){return Math.abs(b.y+b.h/2-cy)<dh*0.3};
+  var ds=[];bs.forEach(function(b){if(b.h>dh*0.75&&b.h<dh*1.25&&mid(b))split(b).forEach(function(q){var r=digit(q);if(r)ds.push({x:q.x,w:q.w,d:r.d})})});
+  var neg=bs.filter(function(b){return b.h<dh*0.24&&b.w>dh*0.2&&b.w<dh*0.75&&b.w>b.h*1.5&&mid(b)&&(!ds.length||b.x+b.w<=ds[0].x+2&&ds[0].x-b.x-b.w<dh*0.6)})[0];
+  if(!ds.length)return {v:neg?'x':null};
+  var v=+ds.map(function(q){return q.d}).join(''),l=ds[ds.length-1];
+  return {v:neg?-v:v,off:((ds[0].x+l.x+l.w)/2-cx)/dh};
+}
+/* 숫자만 이어 읽기 (날짜) */
+function digitsIn(px,b,dh,mode){
+  var s='';blobs(px,b,mode).forEach(function(q){if(q.h>dh*0.8&&q.h<dh*1.12)split(q).forEach(function(r){if(r.w/r.h<0.95){var d=digit(r);s+=d&&d.gap>0.5?d.d:'?'}})});
+  return s;
+}
+/* 왼쪽 끝 색이 같은 파란 머리줄의 위치로 종이 카드의 둘째 표를 찾음 */
+function paperBlock(px,f){
+  var x=Math.round(f.x(25)),r=runs(px.H,function(y){var i=px.rgb(x,y);return i[0]<50&&i[2]>140&&i[1]>70&&i[1]<130},1).filter(function(a){return a[1]-a[0]>f.s*50});
+  return r.length>1?(r[1][0]-r[0][0])/f.s:0;
+}
+/* 양식 하나를 정해진 자리대로 읽음. at={s:배율,ox,oy} */
+function readCard(px,kind,at){
+  var L=LAY[kind],s=at.s,f={s:s,x:function(v){return at.ox+v*s},y:function(v){return at.oy+v*s}},dh=L.dh*s,out={type:'card',kind:kind,halves:[],at:at};
+  function num(x,y,half,mode){return cellNum(px,f.x(x),f.y(y),half*s,dh,mode)}
+  var halves=[];
+  if(kind==='share')halves=[0,1].map(function(i){return {cols:L.cols[0],rows:L.rows[i],par:0,sum:L.sum}});
+  else if(kind==='photo')halves=[0,1].map(function(i){return {cols:L.cols[i],rows:L.rows[0],par:L.par,sum:L.sums[i]}});
+  else{var gap=kind==='paper'?paperBlock(px,f):L.block;halves=[0].concat(gap?[gap]:[]).map(function(d){return {cols:L.cols[0],rows:L.rows[0].map(function(y){return y+d}),par:L.par+d,sum:L.sum}})}
+  halves.forEach(function(h){
+    var par,parT=0;
+    if(h.par){var pm=kind==='paper'?'w':L.mode;par=h.cols.map(function(c){return num(c,h.par,L.half,pm).v});parT=num(h.sum,h.par,L.half*(kind==='lounge'?0.9:1),pm).v}
+    else par=h.cols.map(function(c){return parMark(px,f.x(c-41),f.y(h.rows[0]-34.5),82*s,66*s)});
+    var parOk=par.every(function(p){return p>=3&&p<=6})&&(h.par?sum(par)===parT:par.indexOf(3)>=0&&par.indexOf(5)>=0);
+    var rows=[];
+    h.rows.forEach(function(y,n){
+      var c=h.cols.map(function(x){return num(x,y,L.half,L.mode)});
+      if(n&&c.every(function(q){return q.v===null}))return;
+      var t=num(h.sum,y,L.half,L.sumMode||L.mode).v,v=c.map(function(q){return q.v}),got=v.every(function(q){return q!==null});
+      function total(){return v.reduce(function(a,q,i){return q==='x'?a:a+par[i]+q},0)}
+      var ok=parOk&&got&&total()===t;
+      /* 빼기 표시가 장식에 가려진 경우: 숫자가 칸 가운데보다 오른쪽으로 밀려 있는 칸을 음수로 바꿔 합계가 맞으면 채택 */
+      if(parOk&&got&&!ok&&t>0){var df=total()-t,w=[];v.forEach(function(q,i){if(q>0&&q*2===df&&c[i].off>0.12)w.push(i)});if(w.length===1){v[w[0]]=-v[w[0]];ok=true}}
+      /* 한 칸만 못 읽었으면 합계에서 거꾸로 구함 */
+      if(parOk&&!got&&t>0){var z=v.indexOf(null);if(v.lastIndexOf(null)===z){v[z]=0;var r=t-total();if(r>=1-par[z]&&r<=par[z]*2){v[z]=r;ok=true}else v[z]=null}}
+      rows[n]={rel:v,t:t,ok:ok};
+    });
+    out.halves.push({par:par,parOk:parOk,rows:rows});
+  });
+  var D=L.date,ds=digitsIn(px,[f.x(D[0]),f.y(D[1]),f.x(D[2]),f.y(D[3])],D[4]*s,D[5]),m=/20\d{6}/.exec(ds);
+  if(m)out.date=m[0].slice(0,4)+'-'+m[0].slice(4,6)+'-'+m[0].slice(6,8);
+  out.good=out.halves.filter(function(h){return h.rows[0]&&h.rows[0].ok}).length;
+  return out;
+}
+/* 어떤 양식인지: 가로세로 비율로 고르고, 화면 캡처처럼 여백이 있으면 표 위치로 배율을 계산 */
+function cardGrid(px){
+  var tries=[],W=px.W,H=px.H;
+  function byRatio(x,y,w,h){Object.keys(LAY).forEach(function(k){var L=LAY[k];if(Math.abs(w/h/(L.w/L.h)-1)<0.012)tries.push([k,{s:w/L.w,ox:x,oy:y}])})}
+  byRatio(0,0,W,H);
+  /* 화면 캡처: 바탕색만 있는 줄로 나뉜 덩어리마다 여백을 빼고 비율을 봄 */
+  var c0=px.rgb(0,0),same=function(x,y){var c=px.rgb(x,y);return Math.abs(c[0]-c0[0])+Math.abs(c[1]-c0[1])+Math.abs(c[2]-c0[2])<24};
+  runs(H,function(y){for(var x=0;x<W;x+=3)if(!same(x,y))return true;return false},2).forEach(function(q){
+    if(q[1]-q[0]<W*0.4)return;
+    function side(x){for(var y=q[0];y<=q[1];y+=3)if(!same(x,y))return false;return true}
+    var l=0,r=W-1;while(l<W&&side(l))l++;while(r>l&&side(r))r--;
+    if(l||q[0]||r<W-1||q[1]<H-1)byRatio(l,q[0],r-l+1,q[1]-q[0]+1)});
+  var g=smartGrid(px);if(g&&g.at)tries.push(['share',g.at]);
+  g=loungeGrid(px);if(g&&g.at)tries.push(['lounge',g.at]);
+  var best=null;
+  for(var i=0;i<tries.length;i++){var q=readCard(px,tries[i][0],tries[i][1]);if(!best||q.good>best.good)best=q;if(best.good===best.halves.length)break}
+  return best&&best.good?best:null;
+}
 function readGrid(w,cv){
   var px=pixels(cv),g=zonGrid(px)||loungeGrid(px)||smartGrid(px);if(!g)return Promise.resolve(null);
   var chain=w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789-'});
@@ -211,6 +415,22 @@ function readGrid(w,cv){
 function applyGrid(out,g){
   var sumOk=function(a){return a&&a.length===9&&a.every(function(v){return v!==null&&v!==undefined})};
   out.needPar=false;out.check=[];out.players=[];out.holes=[];out.pars=[];out.mates=[];out.putts=0;out.total=0;
+  if(g.type==='card'){
+    var hv=g.halves,n=0,nm=g.names||[],me=0,skip=0;
+    hv.forEach(function(h,i){n=Math.max(n,h.rows.length);if(!h.rows[0]||!h.rows[0].ok)out.check.push(i?'후반':'전반')});
+    var use=hv.filter(function(h){return h.parOk});
+    if(use.length===hv.length)hv.forEach(function(h){out.pars=out.pars.concat(h.par)});
+    for(var j=0;j<n;j++){var hs=[],tt=0,all=true;
+      hv.forEach(function(h){var r=h.rows[j];if(!r||!r.ok){all=false;return}tt+=r.t;hs=hs.concat(r.rel.map(function(v,i){return v==='x'?0:h.par[i]+v}))});
+      if(!all&&(j||!hs.length))continue;
+      out.players.push({n:nm[j]||'',holes:hs,total:all?tt:sum(hs)})}
+    /* 스마트스코어는 남의 이름만 '우**'처럼 가리므로, 다 보이는 이름이 내 기록 */
+    if(out.players.length===n){for(j=0;j<n;j++)if((nm[j]||'').length>1&&nm[j].indexOf('*')<0){me=j;break}
+      if(me)out.players.unshift(out.players.splice(me,1)[0])}
+    if(out.players[0]){out.holes=out.players[0].holes;if(out.holes.length===18||hv.length===1)out.total=out.players[0].total;
+      if(out.pars.length===out.holes.length){out.holes.forEach(function(v,i){if(!v)skip+=out.pars[i]});out.skip=out.holes.filter(function(v){return !v}).length;out.parPlayed=sum(out.pars)-skip}}
+    return out;
+  }
   if(g.type==='zon'||g.type==='lounge'){
     var stroke=g.type==='lounge';
     var holes=[],pars=[],putts=[];
@@ -290,7 +510,47 @@ function brightMask(cv){
   for(var i=0;i<p.length;i+=4){var on=(p[i]*3+p[i+1]*6+p[i+2])/10>190;p[i]=p[i+1]=p[i+2]=on?0:255}
   x.putImageData(d,0,0);return o;
 }
+/* 이름·제목 글자만 잘라 검은 글씨로 바꿈 */
+function nameCrop(cv,b,mode){
+  var k=Math.max(1,Math.min(4,70/(b.lh||30))),pad=24,o=document.createElement('canvas');o.width=Math.round(b.w*k)+pad*2;o.height=Math.round(b.h*k)+pad*2;
+  var x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,o.width,o.height);x.imageSmoothingQuality='high';x.drawImage(cv,b.x,b.y,b.w,b.h,pad,pad,o.width-pad*2,o.height-pad*2);
+  if(mode==='raw')return o;
+  var d=x.getImageData(pad,pad,o.width-pad*2,o.height-pad*2),p=d.data;
+  for(var i=0;i<p.length;i+=4){var v=mode==='k'?Math.max(p[i],p[i+1],p[i+2]):255-Math.min(p[i],p[i+1],p[i+2])*1.0;
+    /* 흰 글씨는 순백에 가까운 부분만, 가장자리는 부드럽게 */
+    v=mode==='k'?v:Math.max(0,Math.min(255,(v-(mode==='v'?10:35))*6));p[i]=p[i+1]=p[i+2]=v}
+  x.putImageData(d,pad,pad);return o;
+}
+/* 정해진 양식: 숫자는 바로 읽고, 골프장·동반자 이름만 글자 인식을 씀 */
+function readNames(cv,g,progress){
+  var px=pixels(cv);
+  /* 가린 이름의 별표 두 개: 크기가 같은 작은 덩어리 둘이 이름 끝에 나란히 있음 */
+  function masked(b){var q=blobs(px,[b.x,b.y,b.x+b.w,b.y+b.h],LAY[g.kind].mode).filter(function(o){return o.n>b.lh}),m=q[q.length-1],n=q[q.length-2];
+    return !!(m&&n&&m.h<b.lh*0.62&&n.h<b.lh*0.62&&m.w<b.lh*0.62&&m.w>b.lh*0.25&&Math.abs(m.w-n.w)<b.lh*0.12&&Math.abs(m.h-n.h)<b.lh*0.12&&Math.abs(m.y-n.y)<b.lh*0.12&&m.x-n.x-n.w<b.lh*0.3)}
+  var L=LAY[g.kind],a=g.at,w,box=function(x0,y0,x1,y1,lh){return {x:a.ox+x0*a.s,y:a.oy+y0*a.s,w:(x1-x0)*a.s,h:(y1-y0)*a.s,lh:lh*a.s}},ko=function(t){return t.replace(/\s+/g,' ').trim()};
+  g.title='';g.names=[];
+  return lib().then(function(){return root.Tesseract.createWorker('kor',1,{logger:function(m){if(progress)progress(m.status==='recognizing text'?90:60)}})}).then(function(x){w=x;
+    return w.setParameters({tessedit_pageseg_mode:'6'})}).then(function(){var T=L.title;return w.recognize(nameCrop(cv,box(T[0],T[1],T[2],T[3],45),g.kind==='paper'?'raw':g.kind==='lounge'?'v':'w'))}).then(function(r){g.title=ko(r.data.text);
+    if(!L.names)return;
+    var ch=w.setParameters({tessedit_pageseg_mode:'7'});
+    g.halves[0].rows.forEach(function(q,j){var y=L.rows[0][j],nb=box(L.names[0],y-26,L.names[1],y+26,34);ch=ch.then(function(){return w.recognize(nameCrop(cv,nb,L.mode))}).then(function(r){
+      var t=r.data.text.replace(/\s/g,''),m=/[가-힣]+/.exec(t),v=m?m[0].slice(0,5):'';g.names[j]=v&&(v.length===1||masked(nb))?v.charAt(0)+'**':v})});
+    return ch}).then(function(){w.terminate()},function(){if(w)w.terminate()});
+}
 function read(file,progress){
+  return load(file,2400).then(function(cv){var g=cardGrid(pixels(cv));if(!g)return readAny(file,progress);
+    /* 줄어든 사진은 원래 크기로 키워 다시 읽음 */
+    if(g.at.s<0.97){var up=document.createElement('canvas'),k=1/g.at.s;up.width=Math.round(cv.width*k);up.height=Math.round(cv.height*k);
+      if(up.width*up.height<2e7){var ux=up.getContext('2d');ux.imageSmoothingQuality='high';ux.drawImage(cv,0,0,up.width,up.height);var g2=readCard(pixels(up),g.kind,{s:1,ox:g.at.ox*k,oy:g.at.oy*k});if(g2.good>=g.good){g=g2;cv=up}}}
+    if(progress)progress(50);
+    /* 한쪽만 읽혔으면 일반 방식으로도 읽어 보고, 그쪽이 다 맞으면 그것을 씀 */
+    var pre=g.good<g.halves.length?readAny(file,progress).then(function(t){return last&&last.grid&&last.grid.halves.length>1&&!applyGrid({},last.grid).check.length?t:null},function(){return null}):Promise.resolve(null);
+    return pre.then(function(t){if(t!==null)return t;return readNames(cv,g,progress).then(function(){
+      var text=[g.title,g.date].concat(g.halves[0].rows.map(function(r,j){return (g.names[j]||(j?'동반자 '+j:'내 기록'))+' '+g.halves.map(function(h){return h.rows[j]?h.rows[j].rel.map(function(v){return v==='x'?'-':v===null?'?':v}).join(' ')+' ('+(h.rows[j].t||'?')+')':''}).join(' / ')})).filter(Boolean).join('\n');
+      last={text:text,grid:g};return text})})});
+}
+/* 그 밖의 양식: 사진 전체를 글자 인식으로 읽음 */
+function readAny(file,progress){
   var w,cv,text,grid,step=0,sizes=[900,1600,700,1200];
   /* 크기에 따라 못 읽는 칸이 생겨, 합계까지 맞는 결과가 나올 때까지 다른 크기로 다시 읽음 */
   function gridAt(i,best){return load(file,sizes[i]).then(function(c){step=1;return readGrid(w,c).then(function(g){

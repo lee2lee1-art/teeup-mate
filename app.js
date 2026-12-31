@@ -38,12 +38,20 @@ window.COURSES.forEach(function(c,i){
   var id='c'+i,pt=VP[id]||window.POINTS[id]||null;
   ALL.push({id:id,name:REN[id]||c[0],region:c[1],city:c[2],addr:c[3],holes:c[4],type:c[5],pt:pt,home:((window.HOMEFIX||{}).hasOwnProperty(id)?(window.HOMEFIX[id]||null):((R[id]&&R[id].home)||window.OFFICIAL[id]||null))});
 });
+/* 같은 골프장이 두 번 들어간 항목: 뒤 id를 앞 id로 합침 (저장된 기록·즐겨찾기도 옮김) */
+var SAMEID={n6:'new-namhan'};
+Object.keys(SAMEID).forEach(function(k){var to=SAMEID[k],A=window.AGENCYFIX||{};if(A[k])A[to]=Object.assign({},A[k],A[to]||{});
+  (Array.isArray(S.rounds)?S.rounds:[]).forEach(function(r){if(r.cid===k)r.cid=to});
+  if(Array.isArray(S.fav))S.fav=S.fav.map(function(x){return x===k?to:x}).filter(function(x,i,a){return a.indexOf(x)===i});
+  else if(S.fav&&S.fav[k]){S.fav[to]=S.fav[to]||S.fav[k];delete S.fav[k]}
+  ['rate','memo'].forEach(function(f){var o=S[f];if(o&&o[k]!==undefined){if(o[to]===undefined)o[to]=o[k];delete o[k]}})});
 (window.EXTRA_COURSES||[]).forEach(function(e){
+  if(SAMEID[e.id])return;
   var r=R[e.id]||{};
   ALL.push({id:e.id,name:e.name,region:e.region,city:e.city,addr:e.address,holes:e.holes||0,type:e.type,par3:!!e.par3,
     pt:(e.lat&&e.lon)?[e.lat,e.lon]:null,home:r.home||e.officialHome||null,src:e.source,opening:e.opening,extra:true,mil:e.mil||null});
 });
-var BY={};ALL.forEach(function(c){BY[c.id]=c});
+var BY={};ALL.forEach(function(c){BY[c.id]=c});Object.keys(SAMEID).forEach(function(k){BY[k]=BY[SAMEID[k]]});
 var PLACES=(window.PLACES||[]).slice(),PBY={};
 function cvsReg(s){s=String(s||'');var m={'서울':'서울','부산':'부산','대구':'대구','인천':'인천','광주':'광주','대전':'대전','울산':'울산','세종':'세종','경기':'경기','강원':'강원','충북':'충북','충남':'충남','전북':'전북','전남':'전남','경북':'경북','경남':'경남','제주':'제주','충청북':'충북','충청남':'충남','전라북':'전북','전라남':'전남','경상북':'경북','경상남':'경남','전북특':'전북','강원특':'강원','제주특':'제주'};return m[s.slice(0,3)]||m[s.slice(0,2)]||s}
 (function(){var L=window.CVS_LIST||[];window.PPHONE=window.PPHONE||{};
@@ -1151,6 +1159,7 @@ function syncSoon(){clearTimeout(syncT);syncT=setTimeout(function(){if(CL.db){tr
 function nn(v,a,b){v=+v;return v>=a&&v<=b?Math.round(v):0}
 function cleanRound(r,photos){
   if(!r||typeof r.id!=='string'||!BY[r.cid])return null;
+  if(SAMEID[r.cid])r.cid=SAMEID[r.cid];
   var h=null;if(Array.isArray(r.holes)&&r.holes.length===18){h=r.holes.map(function(v){return nn(v,1,20)});if(!h.some(function(v){return v}))h=null}
   var pr=null;if(Array.isArray(r.pars)&&r.pars.length===18){pr=r.pars.map(function(v){return nn(v,3,6)||4})}
   return {id:r.id.slice(0,32),cid:r.cid,scr:r.scr?1:0,pt:nn(r.pt,1,9e12),u:nn(r.u,1,9e12),pars:pr,date:/^\d{4}-\d\d-\d\d$/.test(r.date||'')?r.date:TODAY,par:nn(r.par,27,80)||72,total:nn(r.total,1,300),holes:h,putts:nn(r.putts,1,150),
@@ -1285,7 +1294,7 @@ function bindRounds(root,cid,after,ed){
     $('#rscr',root).checked=!!r.screen;if(r.screen)got.push('스크린골프 표시');
     if(r.date){$('#rdate',root).value=r.date;got.push('날짜')}
     if(r.cid&&root.setCourse){root.setCourse(r.cid);got.push('골프장')}
-    if(r.pars.length){$$('.hp',root).forEach(function(x,i){x.value=r.pars[i]||4});if(r.pars.length===18){$('#rpar',root).value=r.pars.reduce(function(a,b){return a+b},0);got.push('홀별 파')}}
+    if(r.pars.length){$$('.hp',root).forEach(function(x,i){x.value=r.pars[i]||4});if(r.pars.length===18){$('#rpar',root).value=r.parPlayed||r.pars.reduce(function(a,b){return a+b},0);got.push('홀별 파')}}
     function scores(me){
       var mine=r.players[me],holes=mine?mine.holes:[],others=r.players.length?r.players.filter(function(x,i){return i!==me}):r.mates;
       $$('.hs[data-h]',root).forEach(function(x,i){x.value=holes[i]||''});
@@ -1293,14 +1302,19 @@ function bindRounds(root,cid,after,ed){
       $$('.rmt',root).forEach(function(x,i){var m=others[i];if(!m&&!others.length)return;$('.rmn',x).value=m?m.n||'동반자 '+(i+1):'';$('.rms',x).value=m&&m.total&&(m.holes.length!==9)?m.total:''});
       card();return {tot:tot,n:holes.length,mates:others.length}}
     var x=scores(0);
-    if(x.n)got.push(x.n+'홀 타수');if(x.tot)got.push('스코어 '+x.tot+'타');
+    if(x.n)got.push((x.n-(r.skip||0))+'홀 타수');if(x.tot)got.push('스코어 '+x.tot+'타');
     if(x.mates)got.push('동반자 '+Math.min(x.mates,3)+'명');
     if(r.putts){$('#rput',root).value=r.putts;got.push('퍼팅 '+r.putts)}
     if(r.cost){$('#rcost',root).value=r.cost;got.push('총 비용')}
     if(x.mates||r.cost)$('.rf .rd1',root).open=true;
     if(x.n||r.putts)$('.rf .rd2',root).open=true;
     if(r.rel){$$('.hs[data-h]',root).forEach(function(i){i.value=''});card();got.push('파 대비 18홀')}
-    msg.textContent=(got.length?'채운 항목: '+got.join(', ')+'. 저장하기 전에 꼭 맞는지 확인해 주세요.':'읽을 수 있는 내용을 찾지 못했어요. 직접 입력해 주세요.')+(got.length&&(!r.date||!r.cid)?' '+[r.date?'':'날짜',r.cid?'':'골프장'].filter(Boolean).join('·')+(r.cid?'는':'은')+' 읽지 못했으니 직접 확인해 주세요.':'')+(r.needPar?' 파 줄을 읽지 못해 홀별 타수는 비워 뒀어요.':'')+(r.check&&r.check.length?' 합계와 맞지 않거나 못 읽은 부분이 있어요: '+r.check.join(', ')+'.':'');
+    msg.textContent=(got.length?'채운 항목: '+got.join(', ')+'. 저장하기 전에 꼭 맞는지 확인해 주세요.':'읽을 수 있는 내용을 찾지 못했어요. 직접 입력해 주세요.')+(got.length&&!r.cid&&r.cands&&r.cands.length?' 이름이 비슷한 골프장이 여럿이라 아래에서 골라 주세요.':'')+(got.length&&(!r.date||!r.cid&&!(r.cands&&r.cands.length))?' '+[r.date?'':'날짜',r.cid||r.cands&&r.cands.length?'':'골프장'].filter(Boolean).join('·')+(r.cid?'는':'은')+' 읽지 못했으니 직접 확인해 주세요.':'')+(r.needPar?' 파 줄을 읽지 못해 홀별 타수는 비워 뒀어요.':'')+(r.check&&r.check.length?' 합계와 맞지 않거나 못 읽은 부분이 있어요: '+r.check.join(', ')+'.':'');
+    if(r.skip)msg.textContent+=' 카드에 치지 않은 것으로 나온 홀 '+r.skip+'개는 비워 뒀어요.';
+    /* 이름이 같은 골프장이 여럿이면 고르게 함 */
+    var oc=$('#sccand',root);if(oc)oc.remove();
+    if(!r.cid&&r.cands&&r.cands.length&&root.setCourse){var cb=document.createElement('div');cb.id='sccand';cb.className='scpick';cb.innerHTML='<span>골프장 고르기</span>'+r.cands.map(function(c){return '<button type="button" data-cc="'+esc(c.id)+'">'+esc(c.name)+' <small>'+esc([BY[c.id].city,BY[c.id].type,BY[c.id].holes?BY[c.id].holes+'홀':''].filter(Boolean).join(' · '))+'</small></button>'}).join('');
+      cb.addEventListener('click',function(e){var b=e.target.closest('[data-cc]');if(!b)return;root.setCourse(b.getAttribute('data-cc'));$$('button',cb).forEach(function(y){y.className=''});b.className='on'});msg.after(cb)}
     if(r.rel)relPanel(r);
     var url=/https:\/\/[^\s<>"']+/.exec(text);
     if(url&&!r.holes.length&&!r.total){msg.innerHTML='공유한 글에 링크만 있고 점수가 없어요. <a href="'+esc(url[0])+'" target="_blank" rel="noopener">링크 열기</a> → 스코어카드 화면을 캡처 → 위의 \'스코어카드 사진 불러오기\'를 눌러 주세요.'}
