@@ -538,7 +538,7 @@ function fcard(){
    '<p>'+esc(c.region+' '+c.city)+(t&&!t.sea?' · 차량 약 '+hm(t.min):'')+'</p>'+
    '<p class="fpr"><b>'+(gf!=null?'그린피 <em>'+man1(gf)+'원</em>'+(partHoles(c)?' <i class="badge nine">'+partHoles(c)+'홀 요금</i>':'')+'':'그린피 확인 중')+'</b>'+(sub.length?'<span>'+sub.join(' · ')+'</span>':'')+'</p></div></div>'+
    '<div class="fst"><div><small>코스 규모</small><b>'+(c.holes?c.holes+'홀 ':'')+esc(c.par3?'파3':c.type||'')+'</b></div><div><small>'+esc(from)+' 출발</small><b class="g">'+mv+'</b></div><div><small>1인 예상(주중)</small><b>'+(per!=null?man1(per)+'원':'–')+'</b></div></div><p class="fhow">'+how+'</p>'+
-   '<div class="fbt">'+(c.home?'<a class="b1" href="'+esc(c.home)+'" target="_blank" rel="noopener">'+((window.HOMENOTE||{})[c.id]?'안내 페이지 보기':'공식 사이트 예약')+ms('open_in_new')+'</a>':telOf(c)?'<a class="b1" href="tel:'+telOf(c).replace(/[^0-9]/g,'')+'">전화 예약</a>':'<button class="b1" data-open="'+esc(c.id)+'">상세 보기</button>')+
+   '<div class="fbt">'+(c.home?'<a class="b1" href="'+esc(c.home)+'" target="_blank" rel="noopener">'+((window.HOMENOTE||{})[c.id]?'안내 페이지 보기':'공식 홈페이지로 이동')+ms('open_in_new')+'</a>':telOf(c)?'<a class="b1" href="tel:'+telOf(c).replace(/[^0-9]/g,'')+'">전화 예약</a>':'<button class="b1" data-open="'+esc(c.id)+'">상세 보기</button>')+
    '<button class="b2" data-log="'+esc(c.id)+'">'+ms('edit_note')+'기록</button></div></article>';
   el.hidden=false;
 }
@@ -1427,8 +1427,11 @@ function sunRow(c){if(!c.pt)return '';var d=new Date(Date.now()+9*3600*1000),k=n
  return '<dt>일출·일몰</dt><dd>오늘 일출 '+t.rise+' · 일몰 '+t.set+'</dd>'}
 var VCX={ios:'https://apps.apple.com/kr/app/id1618687510',and:'https://play.google.com/store/apps/details?id=com.vcinc.aplgolf'};
 function teeColor(n){n=String(n||'');if(/레드|레이디|red|여성/i.test(n))return '#d64545';if(/화이트|레귤러|white/i.test(n))return '#f4f4f4';if(/블루|blue/i.test(n))return '#2f6fd6';if(/블랙|챔피언|black|프로/i.test(n))return '#222';if(/골드|gold|옐로|yellow|시니어/i.test(n))return '#d9a520';if(/그린|green/i.test(n))return '#2e8b57';if(/실버|silver|그레이/i.test(n))return '#a7adb3';return '#cfd6d0'}
+/* 2026-12-22에 공식 홈페이지를 확인하고도 싣지 못한 곳과 그 이유 (teelen.js 머리말 기준) */
+var TEEWHY=[['119 128 157 166 275 292 243 474 521','공식 표의 합계가 맞지 않아 싣지 않았어요'],['65 103 116 106 75 136 6 286','공식 홈페이지에 단위나 티 구분이 없어 싣지 않았어요'],['66 67 68 70 71 73 74 77 81 86 91 92 93 94 101 109 110 346 349','공식 홈페이지에 접속하지 못해 확인하지 못했어요']];
+function teeWhy(id){var r='아직 확인하지 않았어요';TEEWHY.forEach(function(x){if((' '+x[0]+' ').indexOf(' '+id.slice(1)+' ')>=0)r=x[1]});return r}
 function teeLenHTML(c){var t=(window.TEELEN||{})[c.id];
- if(!t||!t.tees||!t.tees.length)return '<dt>티별 전장</dt><dd>확인 중</dd>';
+ if(!t||!t.tees||!t.tees.length)return '<dt>티별 전장</dt><dd>'+teeWhy(c.id)+'</dd>';
  var u=t.unit==='yd'?'야드':'m';
  return '<dt>티별 전장</dt><dd><div class="teelen">'+t.tees.map(function(x){return '<span class="tl"><i style="background:'+teeColor(x.name)+'"></i>'+esc(x.name)+' <b>'+Number(x.len).toLocaleString()+'</b>'+u+'</span>'}).join('')+'</div>'+
   '<small>'+(t.basis?esc(t.basis)+' · ':'')+'공식 표기 그대로'+(t.par?' · 파 '+esc(t.par):'')+(t.src?' · '+link(t.src,esc(t.srcName||'공식 홈페이지')):'')+(t.checked?' (확인일 '+esc(t.checked)+')':'')+'</small></dd>'}
@@ -1497,8 +1500,14 @@ function placeHTML(p){
 function openOverlay(html){
   var sh=$('#sheet');sh.innerHTML=html;$('#overlay').hidden=false;document.body.style.overflow='hidden';sh.scrollTop=0;
   var hs=$$('.blk > h3',sh);if(hs.length>=3){var nav=document.createElement('nav');nav.className='stabs';nav.setAttribute('aria-label','바로가기');
-    hs.forEach(function(h,i){var b=h.parentNode;b.id='blk'+i;var t=Array.prototype.filter.call(h.childNodes,function(n){return !(n.classList&&n.classList.contains('n'))}).map(function(n){return n.textContent}).join('').trim();var a=document.createElement('button');a.textContent=t.length>9?t.split(/[·\s]/)[0]:t;a.addEventListener('click',function(){var hd=$('.shead',sh);sh.scrollTo({top:b.offsetTop-(hd?hd.offsetHeight:0)-48,behavior:'smooth'})});nav.appendChild(a)});
-    var hd=$('.shead',sh);if(hd)hd.appendChild(nav)}
+    hs.forEach(function(h,i){var b=h.parentNode;b.id='blk'+i;var t=Array.prototype.filter.call(h.childNodes,function(n){return !(n.classList&&n.classList.contains('n'))}).map(function(n){return n.textContent}).join('').trim().replace(/^골프장 /,'');var a=document.createElement('button');a.textContent=t.length>9?t.split(/[·\s]/)[0]:t;a.addEventListener('click',function(){var hd=$('.shead',sh);sh.scrollTo({top:b.offsetTop-(hd?hd.offsetHeight:0)-48,behavior:'smooth'})});nav.appendChild(a)});
+    var hd=$('.shead',sh);if(hd){hd.appendChild(nav);
+      var bs=$$('button',nav),cur=-1;
+      var edge=function(){nav.classList.toggle('more',nav.scrollLeft+nav.clientWidth<nav.scrollWidth-4)};
+      sh.onscroll=function(){if(!nav.isConnected)return;var y=sh.scrollTop+hd.offsetHeight+60,i=0;hs.forEach(function(h,k){if(h.parentNode.offsetTop<=y)i=k});
+        if(sh.scrollTop+sh.clientHeight>=sh.scrollHeight-4)i=hs.length-1;if(i===cur)return;cur=i;
+        bs.forEach(function(b,k){b.classList.toggle('on',k===i)});nav.scrollTo({left:bs[i].offsetLeft-nav.clientWidth/2+bs[i].offsetWidth/2,behavior:'smooth'})};
+      nav.addEventListener('scroll',edge);sh.onscroll();edge()}}
 }
 function closeSheet(){$('#overlay').hidden=true;document.body.style.overflow=''}
 function openSheet(id){
@@ -1730,6 +1739,8 @@ Object.keys(CMP).forEach(function(k){((CMP[k]&&CMP[k].items)||[]).forEach(functi
 var C={near:'',region:{},city:'',sort:'wd',tr:{},cap:0,fav:false,tl:0};
 function man(n){var v=n/10000;return (Math.round(v*10)/10).toString().replace(/\.0$/,'')+'만'}
 function rng(a){if(!a)return '–';return a[0]===a[1]?man(a[0]):man(a[0])+'~'+man(a[1])}
+/* 비교 화면의 1인 총비용: 주중 최저 그린피 + 카트·캐디 1인 몫(4인 1팀). 하나라도 모르면 계산하지 않음 */
+function totalPer(c,p){if(!p.it||!p.it.wd)return null;var a=share(p.d.cart),b=(window.NOCADDIE||{})[c.id]?0:share(p.d.caddie);return a==null||b==null?null:p.it.wd[0]+a+b}
 function cmpPick(id){
   var d=CMP[id];if(!d)return null;
   var its=(d.items||[]).filter(function(i){return !i.to||i.to>=TODAY}).sort(function(a,b){return (a.from||'').localeCompare(b.from||'')});
@@ -1745,7 +1756,7 @@ function viewCompare(){
   var rows=ALL.filter(function(c){return CMP[c.id]});
   var regs={};rows.forEach(function(c){regs[c.region]=(regs[c.region]||0)+1});
   main.innerHTML='<section class="page"><div class="eyebrow">그린피 비교</div><h1>그린피 비교</h1>'+
-  ftoolbar('cfb','<label class="qchip sortpill">'+ICO.bars+'<select id="csort" aria-label="정렬">'+[['wd','주중 그린피 낮은 순'],['wdh','주중 그린피 높은 순'],['we','주말 그린피 낮은 순'],['weh','주말 그린피 높은 순'],['name','이름순 (가나다)']].concat(orgPt()?[['t','가까운 순']]:[]).map(function(x){return '<option value="'+x[0]+'"'+(C.sort===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label>')+
+  ftoolbar('cfb','<label class="qchip sortpill">'+ICO.bars+'<select id="csort" aria-label="정렬">'+[['wd','주중 그린피 낮은 순'],['wdh','주중 그린피 높은 순'],['we','주말 그린피 낮은 순'],['weh','주말 그린피 높은 순'],['tot','1인 총비용 낮은 순 (주중)'],['name','이름순 (가나다)']].concat(orgPt()?[['t','가까운 순']]:[]).map(function(x){return '<option value="'+x[0]+'"'+(C.sort===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label>')+
   (C.near&&BY[C.near]?'<div class="nearbar"><b>'+esc(BY[C.near].name)+' 주변</b><button class="qchip" id="cnear">전국 보기</button></div>':'')+'<div id="cmpbody"></div></section>';
   if($('#cnear'))$('#cnear').addEventListener('click',function(){C.near='';viewCompare()});
   function ccount(){var n=rgList(C.region).length;if(C.city)n++;if(C.cap)n++;if(C.tl)n++;if(C.fav)n++;for(var k in C.tr)if(C.tr[k])n++;return n}
@@ -1784,12 +1795,14 @@ function updateCompare(){
   var num=list.filter(function(x){return x.p.it}),live=list.filter(function(x){return !x.p.it});
   var k=/^we/.test(C.sort)?'we':'wd',desc=/h$/.test(C.sort);
   if(C.cap){num=num.filter(function(x){var a=x.p.it[k];return a&&a[0]<=C.cap})}
-  if(C.sort==='name')num.sort(function(a,b){return a.c.name.localeCompare(b.c.name,'ko')});
+  if(C.sort==='tot')num.sort(function(a,b){var x=totalPer(a.c,a.p),y=totalPer(b.c,b.p);var p=partHoles(a.c)||isShort(a.c)?1:0,q=partHoles(b.c)||isShort(b.c)?1:0;return p-q||(x==null?2e9:x)-(y==null?2e9:y)||a.c.name.localeCompare(b.c.name,'ko')});
+  else if(C.sort==='name')num.sort(function(a,b){return a.c.name.localeCompare(b.c.name,'ko')});
   else if(C.sort==='t')num.sort(function(a,b){var x=travel(a.c),y=travel(b.c);return (x?x.min:2e9)-(y?y.min:2e9)});
   else num.sort(function(a,b){var x=a.p.it[k]?a.p.it[k][desc?1:0]:null,y=b.p.it[k]?b.p.it[k][desc?1:0]:null;if(x==null&&y==null)return a.c.name.localeCompare(b.c.name,'ko');if(x==null)return 1;if(y==null)return -1;return (desc?y-x:x-y)||a.c.name.localeCompare(b.c.name,'ko')});
   var h='',cb=$('#cmpbody');if(cb)cb.setAttribute('data-n',num.length);
+  if(num.length)h+='<p class="cnote">각 골프장 <b>공식 홈페이지</b> 요금이에요. 출처 링크는 골프장을 누르면 볼 수 있어요. 총비용은 주중 최저 그린피에 4인 1팀의 카트·캐디 1인 몫을 더한 값이에요. 총비용순에서는 18홀 골프장을 먼저 보여 줘요.</p>';
   if(num.length&&window.innerWidth<820){
-    h+='<div class="clist"><div class="clh"><span>골프장 (단위 만 원)</span><span>주중</span><span>주말</span></div>'+num.map(function(x){var it=x.p.it;return '<button class="ccard crow" data-id="'+x.c.id+'"><span class="crn"><strong>'+esc(x.c.name)+'</strong><small>'+esc(x.c.city)+(NS?(x.c.id===C.near?' · 지금 본 곳':' · '+Math.round(NS[x.c.id])+'km'):'')+' · '+esc(x.c.type)+(x.c.holes&&x.c.holes!==18?' '+x.c.holes+'홀':'')+(x.p.now?'':' · <i>'+esc(it.label)+' 적용 예정</i>')+'</small></span><b>'+crng(it.wd)+'</b><b>'+crng(it.we)+'</b></button>'}).join('')+'</div>';
+    h+='<div class="clist"><div class="clh"><span>골프장 (단위 만 원)</span><span>주중</span><span>주말</span></div>'+num.map(function(x){var it=x.p.it;return '<button class="ccard crow" data-id="'+x.c.id+'"><span class="crn"><strong>'+esc(x.c.name)+'</strong><small>'+esc(x.c.city)+(NS?(x.c.id===C.near?' · 지금 본 곳':' · '+Math.round(NS[x.c.id])+'km'):'')+' · '+esc(x.c.type)+(x.c.holes&&x.c.holes!==18?' '+x.c.holes+'홀':'')+(partHoles(x.c)?' <i class="badge nine">'+partHoles(x.c)+'홀 요금</i>':'')+'</small><small class="crb">기준 '+esc(it.label)+(x.p.now?'':' <i>적용 예정</i>')+(totalPer(x.c,x.p)!=null?' · <em>1인 총 '+man1(totalPer(x.c,x.p))+'원</em>':'')+'</small></span><b>'+crng(it.wd)+'</b><b>'+crng(it.we)+'</b></button>'}).join('')+'</div>';
   }else if(num.length){
     h+='<div class="tscroll"><table class="fee cmp"><thead><tr><th>골프장</th><th>주중 그린피</th><th>주말·공휴일 그린피</th><th>카트 · 캐디</th><th>기준</th></tr></thead><tbody>'+
     num.map(function(x){
