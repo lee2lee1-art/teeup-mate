@@ -1226,7 +1226,7 @@ function formHTML(){
   var web=/(^|\.)teeup-mate\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
   return '<div class="rf"><div class="scan">'+(web?'<label class="scanbtn">스코어카드 사진 불러오기<input type="file" id="scf" accept="image/*" hidden></label>':'')+
    '<details class="scp"><summary>글 붙여넣기 · 사진에서 읽은 글 보기</summary><textarea id="sct" rows="4" aria-label="스코어 글"></textarea><button type="button" class="lnk" id="scgo">글에서 읽기</button></details>'+
-   '<p class="pnote" id="scmsg" aria-live="polite">'+(web?'스마트스코어·골프존 등의 스코어카드 캡처를 읽어 칸을 채워요. 사진은 이 기기 안에서만 읽어요. 처음에는 읽기 도구를 내려받느라 시간이 걸려요.':'스코어 글을 붙여넣으면 칸을 채워요. 사진 불러오기는 웹사이트에서 쓸 수 있어요.')+'</p></div><div class="r2"><label>날짜<input type="date" id="rdate" value="'+TODAY+'" max="'+TODAY+'"></label><label>내 스코어 (선택)<input type="number" id="rtot" inputmode="numeric" min="1" max="300"></label></div>'+
+   '<p class="pnote" id="scmsg" aria-live="polite">'+(web?'스마트스코어·골프존 등의 스코어카드 캡처를 읽어 칸을 채워요. 카드 사진은 이 기기 안에서만 읽고, 라운드 사진 3장에는 들어가지 않아요. 처음에는 읽기 도구를 내려받느라 시간이 걸려요.':'스코어 글을 붙여넣으면 칸을 채워요. 사진 불러오기는 웹사이트에서 쓸 수 있어요.')+'</p></div><div class="r2"><label>날짜<input type="date" id="rdate" value="'+TODAY+'" max="'+TODAY+'"></label><label>내 스코어 (선택)<input type="number" id="rtot" inputmode="numeric" min="1" max="300"></label></div>'+
    '<details class="rcard rd2"><summary>홀별 타수<span class="rsm" id="rsum"></span></summary>'+nineHTML(0)+nineHTML(9)+'<p class="pnote">초록은 파보다 적게 친 홀, 주황은 보기 이상이에요.</p>'+
    '<div class="r2"><label>기준 파<input type="number" id="rpar" value="72" min="27" max="80" inputmode="numeric"></label><label>총 퍼팅 수<input type="number" id="rput" inputmode="numeric" min="1" max="150"></label></div></details>'+
    '<details class="rcard rd1"><summary>비용 · 동반자</summary><label>1인 총 비용 (원)<input type="number" id="rcost" inputmode="numeric" min="1" max="3000000" step="1000"></label>'+
@@ -1300,7 +1300,7 @@ function bindRounds(root,cid,after,ed){
     if(x.mates||r.cost)$('.rf .rd1',root).open=true;
     if(x.n||r.putts)$('.rf .rd2',root).open=true;
     if(r.rel){$$('.hs[data-h]',root).forEach(function(i){i.value=''});card();got.push('파 대비 18홀')}
-    msg.textContent=(got.length?'채운 항목: '+got.join(', ')+'. 저장하기 전에 꼭 맞는지 확인해 주세요.':'읽을 수 있는 내용을 찾지 못했어요. 직접 입력해 주세요.')+(r.needPar?' 파 줄을 읽지 못해 홀별 타수는 비워 뒀어요.':'')+(r.check&&r.check.length?' 합계와 맞지 않거나 못 읽은 부분이 있어요: '+r.check.join(', ')+'.':'');
+    msg.textContent=(got.length?'채운 항목: '+got.join(', ')+'. 저장하기 전에 꼭 맞는지 확인해 주세요.':'읽을 수 있는 내용을 찾지 못했어요. 직접 입력해 주세요.')+(got.length&&(!r.date||!r.cid)?' '+[r.date?'':'날짜',r.cid?'':'골프장'].filter(Boolean).join('·')+(r.cid?'는':'은')+' 읽지 못했으니 직접 확인해 주세요.':'')+(r.needPar?' 파 줄을 읽지 못해 홀별 타수는 비워 뒀어요.':'')+(r.check&&r.check.length?' 합계와 맞지 않거나 못 읽은 부분이 있어요: '+r.check.join(', ')+'.':'');
     if(r.rel)relPanel(r);
     var url=/https:\/\/[^\s<>"']+/.exec(text);
     if(url&&!r.holes.length&&!r.total){msg.innerHTML='공유한 글에 링크만 있고 점수가 없어요. <a href="'+esc(url[0])+'" target="_blank" rel="noopener">링크 열기</a> → 스코어카드 화면을 캡처 → 위의 \'스코어카드 사진 불러오기\'를 눌러 주세요.'}
@@ -1312,10 +1312,10 @@ function bindRounds(root,cid,after,ed){
   }
   /* 파 대비 숫자만 있는 카드(홀별 파가 없음): 파 3·5 홀을 눌러 주면 타수로 바꿈 */
   function relPanel(r){
-    var par=r.rel.map(function(){return 4}),box=document.createElement('div');box.id='screl';box.className='screl';
+    var par=r.rel.map(function(v,i){return (r.marks&&r.marks[i])||4}),box=document.createElement('div');box.id='screl';box.className='screl';
     var sign=function(v){return v>0?'+'+v:String(v)};
-    box.innerHTML='<p><b>이 카드에는 홀별 파가 없어요.</b> 파 3·파 5인 홀을 눌러 바꾼 뒤 \'타수 적용\'을 눌러 주세요. 전반 '+r.halfTotal[0]+'타, 후반 '+r.halfTotal[1]+'타예요.</p>'+
-      [0,9].map(function(a){return '<small>'+(a?'후반':'전반')+' (파 합계 '+r.parSum[a/9]+')</small><div class="rg">'+r.rel.slice(a,a+9).map(function(v,i){return '<button type="button" data-rh="'+(a+i)+'"><i>'+(a+i+1)+'</i><b>'+sign(v)+'</b><u>파4</u></button>'}).join('')+'</div>'}).join('')+
+    box.innerHTML='<p><b>홀별 파를 확실히 읽지 못했어요.</b> 파 3·파 5인 홀을 눌러 바꾼 뒤 \'타수 적용\'을 눌러 주세요. 전반 '+r.halfTotal[0]+'타, 후반 '+r.halfTotal[1]+'타예요.</p>'+
+      [0,9].map(function(a){return '<small>'+(a?'후반':'전반')+' (파 합계 '+r.parSum[a/9]+')</small><div class="rg">'+r.rel.slice(a,a+9).map(function(v,i){return '<button type="button" data-rh="'+(a+i)+'"'+(par[a+i]===4?'':' class="on"')+'><i>'+(a+i+1)+'</i><b>'+sign(v)+'</b><u>파'+par[a+i]+'</u></button>'}).join('')+'</div>'}).join('')+
       '<button type="button" class="ap">타수 적용</button><p class="wn" aria-live="polite"></p>';
     msg.after(box);
     box.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
@@ -1331,8 +1331,6 @@ function bindRounds(root,cid,after,ed){
   }
   function scanFile(f){
     msg.textContent='읽는 중이에요…';
-    /* 불러온 사진은 기록의 사진 칸에도 넣음 */
-    if(PH.length<3)shrink(f,function(u){if(u&&pf.isConnected&&PH.length<3&&PH.indexOf(u)<0){PH.push(u);newPh=true;thumbs()}});
     TMScan.read(f,function(p){msg.textContent='읽는 중이에요… '+p+'%'}).then(function(t){if(!msg.isConnected)return;$('#sct',root).value=t;fill(t)},function(){msg.textContent='사진을 읽지 못했어요. 인터넷 연결을 확인하거나 직접 입력해 주세요.'});
   }
   var sf=$('#scf',root);if(sf)sf.addEventListener('change',function(){var f=sf.files[0];sf.value='';if(f)scanFile(f)});

@@ -122,6 +122,37 @@ function zonGrid(px){
   return out.length?{type:'zon',halves:out}:null;
 }
 /* 스마트스코어 카드 형: 사진 위 흰 테두리 칸 아홉 개 + 합계 칸 */
+/* 스마트스코어: 숫자 위의 점은 파3, 가로선은 파5, 표시가 없으면 파4 */
+function parMark(px,x,y,cw,h){
+  var x0=Math.round(x+cw*0.2),x1=Math.round(x+cw*0.8),y0=Math.round(y+h*0.04),n=Math.round(h*0.22),
+    on=function(i,j){return px.lum(i,j)>175&&px.sat(i,j)<70};
+  var rows=runs(n,function(i){for(var a=x0;a<x1;a++)if(on(a,y0+i))return true;return false},1).filter(function(r){return r[1]<n-1&&r[1]-r[0]<h*0.14});
+  if(rows.length!==1)return rows.length?0:4;
+  var j=y0+((rows[0][0]+rows[0][1])>>1),w=runs(x1-x0,function(i){return on(x0+i,j)},1);
+  if(w.length!==1)return 0;var f=(w[0][1]-w[0][0]+1)/cw;
+  return f<0.16?3:f<0.45?5:0;
+}
+/* G 라운지: 흰 바탕 표. 왼쪽 이름 칸과 오른쪽 합계 칸이 더 진한 회청색 */
+function loungeGrid(px){
+  var W=px.W,H=px.H,tint=function(x,y){var l=px.lum(x,y),s=px.sat(x,y);return l>210&&l<232&&s>7&&s<30};
+  /* 사진 부분에 비슷한 색이 있을 수 있어, 줄 구성이 맞는 위치를 찾을 때까지 내려감 */
+  var L,R,rows=null,skip=0;
+  for(var y=0;y<H&&!rows;y+=3){if(y<skip)continue;
+    var r=runs(W,function(x){return tint(x,y)},2).filter(function(a){return a[1]-a[0]>W*0.05});
+    if(r.length!==2||r[0][1]-r[0][0]>W*0.16||r[1][1]-r[1][0]>W*0.16||r[1][0]-r[0][1]<W*0.6)continue;
+    L=r[0];R=r[1];var xl=L[0]+Math.round(W*0.008),xr=R[1]-Math.round(W*0.008),
+      q=runs(H,function(j){return j>=y&&tint(xl,j)&&tint(xr,j)},1).filter(function(a){return a[1]-a[0]>W*0.045&&a[1]-a[0]<W*0.12});
+    if((q.length===2||q.length===4)&&q[0][0]-y<W*0.02)rows=q;else skip=y+6;
+  }
+  if(!rows)return null;
+  var x0=L[1]+1,cw=(R[0]-x0)/9,out=[];
+  function cell(c,a,w){var h=a[1]-a[0],m=(a[0]+a[1])/2;return {x:c-w/2,y:m-h*0.27,w:w,h:h*0.54,dark:true}}
+  for(var n=0;n<rows.length;n+=2){
+    if(rows[n+1][0]-rows[n][1]>W*0.02)return null;
+    var o={par:[],score:[]};for(var i=0;i<9;i++){var c=x0+cw*(i+0.5);o.par.push(cell(c,rows[n],cw*0.7));o.score.push(cell(c,rows[n+1],cw*0.7))}
+    var t=(R[0]+R[1])/2,w=(R[1]-R[0])*0.8;o.parT=cell(t,rows[n],w);o.scoreT=cell(t,rows[n+1],w);out.push(o)}
+  return {type:'lounge',halves:out,photo:{x:L[0],y:0,w:R[1]-L[0],h:rows[0][0]}};
+}
 function smartGrid(px){
   var W=px.W,H=px.H,white=function(x,y){return px.lum(x,y)>150&&px.sat(x,y)<70};
   var lines=runs(H,function(y){var best=0,n=0,miss=0;for(var x=0;x<W;x++){if(white(x,y)){n+=1+miss;miss=0}else if(n&&miss<3)miss++;else{n=0;miss=0}if(n>best)best=n}return best>W*0.7},1)
@@ -136,7 +167,7 @@ function smartGrid(px){
     var x0=thin.filter(function(t){return thin.some(function(u){return Math.abs(u-t-cw)<cw*0.08})})[0],cells=[];
     if(x0===undefined)return null;if(x0-cw>0&&x0>W*0.1)x0-=cw*Math.round((x0-W*0.05)/cw);
     for(var k=0;k<9;k++)cells.push({x:x0+cw*k+cw*0.14,y:y0+h*0.3,w:cw*0.72,h:h*0.66,dark:false});
-    return {score:cells,scoreT:{x:x0+cw*9+cw*0.12,y:y0+h*0.18,w:cw*0.72,h:h*0.64,dark:true}};
+    return {score:cells,marks:cells.map(function(c,k){return parMark(px,x0+cw*k,y0,cw,h)}),scoreT:{x:x0+cw*9+cw*0.12,y:y0+h*0.18,w:cw*0.72,h:h*0.64,dark:true}};
   });
   return out[0]&&out[1]?{type:'smart',halves:out}:null;
 }
@@ -162,7 +193,7 @@ function takeMinus(o){
   if(!m)return false;m.px.forEach(function(i){p[i*4]=p[i*4+1]=p[i*4+2]=255});x.putImageData(d,0,0);return true;
 }
 function readGrid(w,cv){
-  var px=pixels(cv),g=zonGrid(px)||smartGrid(px);if(!g)return Promise.resolve(null);
+  var px=pixels(cv),g=zonGrid(px)||loungeGrid(px)||smartGrid(px);if(!g)return Promise.resolve(null);
   var chain=w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789-'});
   function num(im){return w.recognize(im).then(function(r){var m=/-?\d+/.exec(r.data.text.replace(/\s/g,''));return m?+m[0]:null})}
   function mode(m){return w.setParameters({tessedit_pageseg_mode:m})}
@@ -170,34 +201,40 @@ function readGrid(w,cv){
     return num(im).then(function(v){if(v!==null)return v;
       return mode('10').then(function(){return num(im)}).then(function(v2){return mode('13').then(function(){return v2!==null?v2:num(im)}).then(function(v3){return mode('7').then(function(){return v3})})})}).then(function(v){return neg&&v!==null?-Math.abs(v):v})})}
   var res=[];
-  g.halves.forEach(function(h){var o={};res.push(o);
+  g.halves.forEach(function(h){var o={};if(h.marks)o.marks=h.marks;res.push(o);
     ['par','score','putt'].forEach(function(k){if(!h[k])return;o[k]=[];h[k].forEach(function(c,i){one(c).then(function(v){o[k][i]=v})})});
     ['parT','scoreT'].forEach(function(k){if(!h[k])return;if(g.type==='smart')h[k].anyColor=true;one(h[k]).then(function(v){o[k]=v})});
   });
-  return chain.then(function(){return w.setParameters({tessedit_char_whitelist:''})}).then(function(){return {type:g.type,halves:res}});
+  return chain.then(function(){return w.setParameters({tessedit_char_whitelist:''})}).then(function(){return {type:g.type,halves:res,photo:g.photo,W:cv.width}});
 }
 /* 읽은 칸을 홀 정보로: 합계와 맞는지 확인 */
 function applyGrid(out,g){
   var sumOk=function(a){return a&&a.length===9&&a.every(function(v){return v!==null&&v!==undefined})};
-  out.check=[];out.players=[];out.holes=[];out.pars=[];out.mates=[];out.putts=0;out.total=0;
-  if(g.type==='zon'){
+  out.needPar=false;out.check=[];out.players=[];out.holes=[];out.pars=[];out.mates=[];out.putts=0;out.total=0;
+  if(g.type==='zon'||g.type==='lounge'){
+    var stroke=g.type==='lounge';
     var holes=[],pars=[],putts=[];
     g.halves.forEach(function(h,n){var nm=n?'후반':'전반';
       if(!sumOk(h.par)||!sumOk(h.score)){out.check.push(nm);return}
       if(h.parT&&sum(h.par)!==h.parT)out.check.push(nm+' 파');
-      if(h.scoreT!==null&&h.scoreT!==undefined&&Math.abs(sum(h.score))!==Math.abs(h.scoreT))out.check.push(nm+' 타수');
+      if(h.scoreT!==null&&h.scoreT!==undefined&&(stroke?sum(h.par)+sum(h.score)!==h.scoreT:Math.abs(sum(h.score))!==Math.abs(h.scoreT)))out.check.push(nm+' 타수');
       pars=pars.concat(h.par);holes=holes.concat(h.par.map(function(p,i){return p+h.score[i]}));
       if(sumOk(h.putt))putts=putts.concat(h.putt)});
     out.pars=pars;out.holes=holes;if(holes.length)out.players=[{n:'',holes:holes,total:sum(holes)}];
     if(putts.length===holes.length&&holes.length)out.putts=sum(putts);
     if(holes.length===18)out.total=sum(holes);
-    out.screen=true;
+    if(g.type==='zon')out.screen=true;
   }else{
     var rel=[],tot=[],parSum=[];
     g.halves.forEach(function(h,n){var ok=sumOk(h.score),t=h.scoreT>=27&&h.scoreT<=90?h.scoreT:0;tot.push(t);
       var ps=ok&&t?t-sum(h.score):0;if(ok&&ps>=33&&ps<=39){rel=rel.concat(h.score);parSum.push(ps)}else out.check.push(n?'후반':'전반')});
     if(tot[0]&&tot[1])out.total=tot[0]+tot[1];
-    if(rel.length===18){out.rel=rel;out.parSum=parSum;out.halfTotal=tot}
+    if(rel.length===18){
+      /* 파 표시가 전후반 모두 파 합계와 맞을 때만 홀별 타수로 바꾸고, 아니면 직접 고르게 함 */
+      var ok=g.halves.every(function(h,n){var m=h.marks||[];return m.length===9&&m.indexOf(0)<0&&m.indexOf(3)>=0&&m.indexOf(5)>=0&&sum(m)===parSum[n]});
+      if(ok){out.pars=g.halves[0].marks.concat(g.halves[1].marks);out.holes=out.pars.map(function(p,i){return p+rel[i]});out.players=[{n:'',holes:out.holes,total:out.total}]}
+      else{out.rel=rel;out.parSum=parSum;out.halfTotal=tot;out.marks=[].concat.apply([],g.halves.map(function(h){return h.marks||[]}))}
+    }
   }
   return out;
 }
@@ -233,12 +270,20 @@ function prep(file){
   });
 }
 /* 사진 원본 크기의 캔버스 (너무 크면 줄임) */
-function load(file){
+function load(file,maxW){
   return new Promise(function(ok,no){var url=URL.createObjectURL(file),im=new Image();
-    im.onload=function(){var k=Math.min(1,1600/Math.max(im.width,1),4000/Math.max(im.height,1)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url);ok(cv)};
+    im.onload=function(){var k=Math.min(1,(maxW||1600)/Math.max(im.width,1),4000/Math.max(im.height,1)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url);ok(cv)};
     im.onerror=function(){URL.revokeObjectURL(url);no(new Error('image'))};im.src=url});
 }
 /* 사진 배경 위의 흰 글씨(카드형 화면의 날짜·골프장)를 읽기 위한 반전본 */
+/* G 라운지 사진 위의 흰 글자: 밝은 하늘과 구분되게 거의 흰색만 남김 */
+function photoText(cv,b){
+  var g=cv.getContext('2d'),t=0,mid=Math.round(b.x+b.w/2);while(t<b.h){var q=g.getImageData(mid,t,1,1).data;if(q[0]+q[1]+q[2]<740)break;t++}
+  var m=b.w*0.03,sx=b.x+m,sy=t+m,sw=b.w-m*2,sh=b.h-sy-m;if(sh<b.w*0.2)return null;
+  var k=2000/sw,o=document.createElement('canvas');o.width=2000;o.height=Math.round(sh*k);var x=o.getContext('2d');x.drawImage(cv,sx,sy,sw,sh,0,0,o.width,o.height);
+  var d=x.getImageData(0,0,o.width,o.height),p=d.data;for(var i=0;i<p.length;i+=4)p[i]=p[i+1]=p[i+2]=Math.min(p[i],p[i+1],p[i+2])>232?0:255;
+  x.putImageData(d,0,0);return o;
+}
 function brightMask(cv){
   var k=Math.min(3,2000/cv.width),o=document.createElement('canvas');o.width=Math.round(cv.width*k);o.height=Math.round(cv.height*k);
   var x=o.getContext('2d');x.drawImage(cv,0,0,o.width,o.height);var d=x.getImageData(0,0,o.width,o.height),p=d.data;
@@ -246,14 +291,20 @@ function brightMask(cv){
   x.putImageData(d,0,0);return o;
 }
 function read(file,progress){
-  var w,cv,text,grid,step=0;
+  var w,cv,text,grid,step=0,sizes=[900,1600,700,1200];
+  /* 크기에 따라 못 읽는 칸이 생겨, 합계까지 맞는 결과가 나올 때까지 다른 크기로 다시 읽음 */
+  function gridAt(i,best){return load(file,sizes[i]).then(function(c){step=1;return readGrid(w,c).then(function(g){
+    var bad=g?applyGrid({},g).check.length+(g.halves.length<2?1:0):9;if(!best||bad<best.bad)best={g:g,bad:bad,cv:c};
+    if(bad&&i+1<(best.g?sizes.length:2))return gridAt(i+1,best);cv=best.cv;return best.g})})}
   last=null;
   return lib().then(function(){return root.Tesseract.createWorker(['kor','eng'],1,{logger:function(m){if(progress&&m.status==='recognizing text'&&step<2)progress(Math.round(m.progress*(step?30:60))+(step?60:0))}})})
    .then(function(x){w=x;return w.setParameters({preserve_interword_spaces:'1',tessedit_pageseg_mode:'6'})})
    .then(function(){return prep(file)}).then(function(c){return w.recognize(c)})
-   .then(function(r){text=r.data.text;return load(file)})
-   .then(function(c){cv=c;step=1;return readGrid(w,cv)})
-   .then(function(g){grid=g;step=2;if(g&&g.type==='smart')return w.setParameters({tessedit_pageseg_mode:'11'}).then(function(){return w.recognize(brightMask(cv))}).then(function(r){text=r.data.text+'\n'+text})})
+   .then(function(r){text=r.data.text;return gridAt(0)})
+   .then(function(g){grid=g;step=2;if(!g)return;
+      if(g.type==='zon')return;
+      return (g.type==='smart'?Promise.resolve(brightMask(cv)):load(file).then(function(c){var k=c.width/g.W,b=g.photo;return photoText(c,{x:b.x*k,y:0,w:b.w*k,h:b.h*k})})).then(function(im){if(!im)return;
+      return w.setParameters({tessedit_pageseg_mode:'11'}).then(function(){return w.recognize(im)}).then(function(r){text=r.data.text+'\n'+text})})})
    .then(function(){w.terminate();last={text:text,grid:grid};return text},function(e){if(w)w.terminate();throw e});
 }
 var api={parse:parse,read:read};
