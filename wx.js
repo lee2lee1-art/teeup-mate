@@ -28,7 +28,7 @@ window.wxHTML=function(c,fallbackHref){
     });
     out+='</div>';
     var up=W.updated?String(W.updated):'';
-    out+='<p class="hint">출처: Open-Meteo 예보(약 25km 격자 기준, 골프장 현지와 차이가 있을 수 있음)'+(up?' · 갱신 '+esc(up)+' (KST)':'')+'</p>';
+    out+='<p class="hint">출처: '+(W.source==='kma'?'기상청 단기예보':'Open-Meteo 예보')+'(약 25km 간격 기준, 골프장 현지와 차이가 있을 수 있음)'+(up?' · 갱신 '+esc(up)+' (KST)':'')+'</p>';
   }
   out+='<a class="cta ghost" href="'+fallbackHref+'" rel="noopener">'+esc(c.city)+' 날씨 더 보기 <span>→</span></a></div>';
   return out;
