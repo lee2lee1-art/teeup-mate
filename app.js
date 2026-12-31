@@ -1279,6 +1279,8 @@ function bindRounds(root,cid,after,ed){
     if(x.mates||r.cost)$('.rf .rd1',root).open=true;
     if(x.n||r.putts)$('.rf .rd2',root).open=true;
     msg.textContent=(got.length?'채운 항목: '+got.join(', ')+'. 저장하기 전에 꼭 맞는지 확인해 주세요.':'읽을 수 있는 내용을 찾지 못했어요. 직접 입력해 주세요.')+(r.needPar?' 파 줄을 읽지 못해 홀별 타수는 비워 뒀어요.':'');
+    var url=/https:\/\/[^\s<>"']+/.exec(text);
+    if(url&&!r.holes.length&&!r.total){msg.innerHTML='공유한 글에 링크만 있고 점수가 없어요. <a href="'+esc(url[0])+'" target="_blank" rel="noopener">링크 열기</a> → 스코어카드 화면을 캡처 → 위의 \'스코어카드 사진 불러오기\'를 눌러 주세요.'}
     /* 여러 명이면 내 기록을 고를 수 있게 */
     if(r.players.length>1){var box=document.createElement('div');box.id='scpick';box.className='scpick';box.innerHTML='<span>내 기록 고르기</span>';
       r.players.forEach(function(p,i){var b=document.createElement('button');b.type='button';b.textContent=(p.n||(i+1)+'번째 줄')+' '+p.total+'타';b.className=i?'':'on';
@@ -1724,18 +1726,18 @@ function dpBuild(d,x){
 }
 function dpHTML(){
   var d=dpState(),orgTxt=S.origin==='me'?'현재 위치':(S.origin||'');
-  function ch(attr,list,cur){return list.map(function(o){return '<button class="dpc'+(String(cur)===String(o[0])?' on':'')+'" data-'+attr+'="'+o[0]+'">'+o[1]+'</button>'}).join('')}
+  function ch(attr,list,cur,cols){return '<div class="dpg" style="--n:'+(cols||3)+'">'+list.map(function(o){return '<button class="dpc'+(String(cur)===String(o[0])?' on':'')+'" data-'+attr+'="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div>'}
   var h='<h3>'+svIco(LN.cal,18)+' 하루 골프 플랜</h3>'+
    '<div class="dpl">라운딩 날짜 <b style="color:#c0392b">*</b></div><input type="date" id="dp_date" class="pl-in" style="margin:0" min="'+TODAY+'" value="'+esc(d.date||'')+'">'+
    '<div class="dpl">출발 위치</div><div class="dpo"><button class="dpc'+(S.origin==='me'&&MYPOS?' on':'')+'" id="dp_me">'+ICO.pin+' '+(S.origin==='me'&&MYPOS?'현재 위치':'현재 위치 쓰기')+'</button><select id="dp_city" class="dpsel'+(d.city&&S.origin!=='me'?' on':'')+'"><option value="">또는 도시로 고르기</option>'+ORG.map(function(o){return '<option'+(d.city&&S.origin===o[0]?' selected':'')+'>'+o[0]+'</option>'}).join('')+'</select></div>'+
    '<div class="dpl">이동 시간</div>'+ch('dptl',DP_TL,d.tl)+
-   '<div class="dpl">티 시간대</div>'+ch('dpslot',DP_SLOT,d.slot)+
-   '<div class="dpl">1인 예산</div><div style="margin-bottom:4px">'+ch('dpbasis',[['gf','그린피만'],['tot','카트·캐디 포함 총액']],d.basis)+'</div>'+ch('dpbud',DP_BUD,d.bud)+
+   '<div class="dpl">티 시간대</div>'+ch('dpslot',DP_SLOT,d.slot,5)+
+   '<div class="dpl">1인 예산</div>'+ch('dpbasis',[['gf','그린피만'],['tot','카트·캐디 포함 총액']],d.basis,2)+ch('dpbud',DP_BUD,d.bud,4)+
    '<div class="dpl">라운딩 전 연습장</div>'+ch('dpprac',[['auto','알아서'],['yes','들를래'],['no','안 들러']],d.prac)+
    '<div class="dpl">아침</div>'+ch('dpbf',[['auto','알아서'],['yes','먹고 갈래'],['no','안 먹어']],d.bf)+
    '<div class="dpl">뒤풀이 식당</div>'+ch('dpmeal',[['rec','추천해줘'],['mine','내가 고를게'],['no','안 먹어']],d.meal)+
    (d.meal==='rec'?'<div class="dpsub"><small>메뉴 (안 골라도 돼요)</small><br>'+ch('dpmenu',DP_MENU,d.menu)+'</div>':'')+
-   '<div class="dpl">함께 치는 사람</div>'+ch('dpn',[[2,'2명'],[3,'3명'],[4,'4명']],d.n)+'<button class="dpc'+(d.nc?' on':'')+'" data-dpnc="1">노캐디만</button>'+
+   '<div class="dpl">함께 치는 사람</div>'+ch('dpn',[[2,'2명'],[3,'3명'],[4,'4명']],d.n)+'<div class="dpg" style="--n:1"><button class="dpc'+(d.nc?' on':'')+'" data-dpnc="1">노캐디만</button></div>'+
    '<button class="dpgo" id="dp_go">이 조건으로 하루 짜기</button><div id="dp_err" class="small" style="color:#c0392b" aria-live="polite"></div><div id="dp_out"></div>';
   return h;
 }
@@ -1842,7 +1844,7 @@ function viewCompare(){
   fbadge('cfb',ccount());
   updateCompare();
 }
-function crng(v){if(!v)return '<span class="na">-</span>';var f=function(n){var m=n/10000;return (Math.round(m*10)/10).toString()};return v[0]===v[1]?f(v[0]):f(v[0])+'<span class="tl">~</span>'+f(v[1])}
+function crng(v){if(!v)return '<span class="na">-</span>';var f=function(n){var m=n/10000;return (Math.round(m*10)/10).toString()};return v[0]===v[1]?f(v[0]):f(v[0])+'<span class="tl">~</span><wbr>'+f(v[1])}
 /* 기준 골프장과 가까운 순으로 12곳 (직선 60km 안) */
 function nearSet(id){var b=BY[id],o={};if(!b||!b.pt)return null;ALL.filter(function(c){return c.pt&&CMP[c.id]}).map(function(c){return [hav(b.pt,c.pt),c.id]}).filter(function(x){return x[0]<=60}).sort(function(x,y){return x[0]-y[0]}).slice(0,12).forEach(function(x){o[x[1]]=x[0]});return o}
 function updateCompare(){
@@ -1858,7 +1860,7 @@ function updateCompare(){
   var h='',cb=$('#cmpbody');if(cb)cb.setAttribute('data-n',num.length);
   if(num.length)h+='<p class="cnote">각 골프장 <b>공식 홈페이지</b> 요금이에요. 출처 링크는 골프장을 누르면 볼 수 있어요. 총비용은 주중 최저 그린피에 4인 1팀의 카트·캐디 1인 몫을 더한 값이에요. 총비용순에서는 18홀 골프장을 먼저 보여 줘요.</p>';
   if(num.length&&window.innerWidth<820){
-    h+='<div class="clist"><div class="clh"><span>골프장 (단위 만 원)</span><span>주중</span><span>주말</span></div>'+num.map(function(x){var it=x.p.it;return '<button class="ccard crow" data-id="'+x.c.id+'"><span class="crn"><strong>'+esc(x.c.name)+'</strong><small>'+esc(x.c.city)+(NS?(x.c.id===C.near?' · 지금 본 곳':' · '+Math.round(NS[x.c.id])+'km'):'')+' · '+esc(x.c.type)+(x.c.holes&&x.c.holes!==18?' '+x.c.holes+'홀':'')+(partHoles(x.c)?' <i class="badge nine">'+partHoles(x.c)+'홀 요금</i>':'')+'</small><small class="crb">기준 '+esc(it.label)+(x.p.now?'':' <i>적용 예정</i>')+(totalPer(x.c,x.p)!=null?' · <em>1인 총 '+man1(totalPer(x.c,x.p))+'원</em>':'')+'</small></span><b>'+crng(it.wd)+'</b><b>'+crng(it.we)+'</b></button>'}).join('')+'</div>';
+    h+='<div class="clist"><div class="clh"><span>골프장 (단위 만 원)</span><span>주중</span><span>주말</span></div>'+num.map(function(x){var it=x.p.it;return '<button class="ccard crow" data-id="'+x.c.id+'"><span class="crn"><strong>'+esc(x.c.name)+'</strong><small>'+esc(x.c.city)+(NS?(x.c.id===C.near?' · 지금 본 곳':' · '+Math.round(NS[x.c.id])+'km'):'')+' · '+esc(x.c.type)+(x.c.holes&&x.c.holes!==18?' '+x.c.holes+'홀':'')+(partHoles(x.c)?' <i class="badge nine">'+partHoles(x.c)+'홀 요금</i>':'')+'</small><small class="crb">기준 '+esc(it.label)+(x.p.now?'':' <i>적용 예정</i>')+(totalPer(x.c,x.p)!=null?'<em>1인 총 '+man1(totalPer(x.c,x.p))+'원</em>':'')+'</small></span><b>'+crng(it.wd)+'</b><b>'+crng(it.we)+'</b></button>'}).join('')+'</div>';
   }else if(num.length){
     h+='<div class="tscroll"><table class="fee cmp"><thead><tr><th>골프장</th><th>주중 그린피</th><th>주말·공휴일 그린피</th><th>카트 · 캐디</th><th>기준</th></tr></thead><tbody>'+
     num.map(function(x){
