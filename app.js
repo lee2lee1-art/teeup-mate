@@ -422,7 +422,7 @@ function kInit(){
       el.style.setProperty('--kc',(b.height&&b.left-a.left<160?Math.max(0,a.bottom-b.top+4):0)+'px')}).observe(fb)}
   K.map=new kakao.maps.Map(el,{center:new kakao.maps.LatLng(37.4,127.1),level:9});
   K.map.setMaxLevel(13);
-  K.cl=new kakao.maps.MarkerClusterer({map:K.map,averageCenter:true,minLevel:10,disableClickZoom:true,gridSize:60,minClusterSize:3,
+  K.cl=new kakao.maps.MarkerClusterer({map:K.map,averageCenter:true,minLevel:9,disableClickZoom:true,gridSize:60,minClusterSize:2,
     styles:[{width:'38px',height:'38px',background:'#fff',borderRadius:'19px',color:'#00652C',textAlign:'center',fontWeight:'700',lineHeight:'34px',fontSize:'13px',boxSizing:'border-box',border:'2px solid #00652C'},
             {width:'46px',height:'46px',background:'#fff',borderRadius:'23px',color:'#00652C',textAlign:'center',fontWeight:'700',lineHeight:'42px',fontSize:'14px',boxSizing:'border-box',border:'2px solid #00652C'},
             {width:'56px',height:'56px',background:'#fff',borderRadius:'28px',color:'#00652C',textAlign:'center',fontWeight:'800',lineHeight:'52px',fontSize:'15px',boxSizing:'border-box',border:'2px solid #00652C'}],
@@ -430,10 +430,10 @@ function kInit(){
   /* 숫자 원을 누르면: 12곳 이하는 바로 낱개로, 더 많으면 두 단계 이상 확대 */
   kakao.maps.event.addListener(K.cl,'clusterclick',function(g){
     var n=g.getMarkers().length,c=g.getCenter(),was=K.map.getLevel();K.map.setBounds(g.getBounds(),120,40,60,40);
-    var lv=K.map.getLevel(),to=Math.max(1,n<=12?Math.min(lv,9):Math.min(lv,was-2));
+    var lv=K.map.getLevel(),to=Math.max(1,n<=12?Math.min(lv,8):Math.min(lv,was-2));
     if(to!==lv){K.map.setLevel(to);K.map.setCenter(c)}});
   /* 멀리서 볼 때 숫자 원에 묶이지 않은 곳은 이름표로 표시 */
-  kakao.maps.event.addListener(K.cl,'clustered',function(cs){K.groups=cs.filter(function(g){return g.getMarkers().length>=3});kLabels()});
+  kakao.maps.event.addListener(K.cl,'clustered',function(cs){K.groups=cs.filter(function(g){return g.getMarkers().length>=2});kLabels()});
   kakao.maps.event.addListener(K.map,'idle',kLabels);
   kakao.maps.event.addListener(K.map,'click',function(){M.sel=null;kLabels();fcard()});
   var zi=$('#zin'),zo=$('#zout'),zr=$('#zrs'),zf=$('#zfs');
@@ -457,7 +457,7 @@ function kDraw(){
 }
 /* 이름·가격표: 겹치지 않는 것만 표시, 선택한 곳은 항상 표시 */
 function kLabels(){if(!K.map||!K.labs)return;
-  var lv=K.map.getLevel(),b=K.map.getBounds(),pj=K.map.getProjection(),used=[],V=visN(),far=lv>=10,inG=[],on=[],hid=[];
+  var lv=K.map.getLevel(),b=K.map.getBounds(),pj=K.map.getProjection(),used=[],V=visN(),far=lv>=9,inG=[],on=[],hid=[];
   if(far)(K.groups||[]).forEach(function(g){var ms=g.getMarkers(),q=pj.containerPointFromCoords(g.getCenter()),z=ms.length<10?38:ms.length<40?46:56;inG=inG.concat(ms);used.push([q.x,q.y,z,z])});
   K.labs.slice().sort(function(x,y){function w(o){return (o.l.some(function(c){return c.id===M.sel})?4:0)+(o.l.some(function(c){return V[c.id]})?2:0)+(wdLow(o.l[0])!=null?1:0)}return w(y)-w(x)}).forEach(function(o){
     var p=pillInfo(o.l),d=null;
@@ -517,6 +517,10 @@ function tuckHidden(labs,hid){
   hid.forEach(function(h){var b=null,bd=1e9;labs.forEach(function(l){var d=Math.hypot(l.x-h.x,(l.y-h.y)*1.5);if(d<bd){bd=d;b=l}});b.more=b.more.concat(h.ids)});
 }
 /* 하단 카드 */
+/* 4인 1팀일 때 한 사람 몫: 1인 요금으로 적힌 것은 나누지 않음 */
+function share(t){if(t==null)return null;var x=String(t).replace(/,/g,'');
+  if(/^[^원]*?(1인|인당|개인당)/.test(x)&&!/포함/.test(x)){var m=x.match(/(\d{4,6})\s*원/);return m?+m[1]:null}
+  var v=feeNum(t);return v==null?null:v/4}
 function fcard(){
   var el=$('#mprev');if(!el)return;var c=M.sel&&BY[M.sel];
   if(!c||(M.layer&&M.layer!=='golf')){el.hidden=true;el.innerHTML='';return}
@@ -524,14 +528,16 @@ function fcard(){
   S.rounds.some(function(r){if(r.cid===c.id&&r.photos&&r.photos[0]){ph=r.photos[0];return true}});
   var grp=null;mapPoints().some(function(p){if(p.grp&&p.grp.some(function(x){return x.id===c.id})){grp=p.grp;return true}});
   var sub=[];if(cart!=null)sub.push('카트 '+man(cart));if(cad!=null)sub.push(cad?'캐디 '+man(cad):'노캐디');
-  var per=gf!=null&&cart!=null&&cad!=null?gf+(cart+cad)/4:null;
+  var cs=share(d.cart),ds=(window.NOCADDIE||{})[c.id]?0:share(d.caddie),per=gf!=null&&cs!=null&&ds!=null?gf+cs+ds:null;
+  var from=S.origin==='me'?'내 위치':S.origin||'서울 시청';
+  var how=per!=null?'예상 비용: 주중 · 4인 1팀의 1인분 (그린피 + 카트'+((window.NOCADDIE||{})[c.id]?', 노캐디':' · 캐디')+' 나눈 값)':'예상 비용: 카트·캐디 요금이 확인되지 않아 계산하지 않았어요';
   var mv=!t?'–':t.sea?'항공 이동':hm(t.min)+' ('+t.km+'km)';
   el.innerHTML='<article class="fcard"><button class="fgrab" id="fcx" aria-label="카드 닫기"><i></i></button>'+
    (grp?'<div class="fgrp scrollx">'+grp.map(function(x){return '<button data-fs="'+esc(x.id)+'" class="'+(x.id===c.id?'on':'')+'">'+esc(x.name)+'</button>'}).join('')+'</div>':'')+
    '<div class="ftop" data-open="'+esc(c.id)+'" role="button" tabindex="0" aria-label="'+esc(c.name)+' 상세 보기"><span class="fph">'+(ph?'<img src="'+esc(ph)+'" alt="내가 남긴 사진">':logoHTML(c))+'</span><div class="fcp"><div class="fnm"><h2>'+esc(c.name)+'</h2>'+(b?'<span class="tg">내 최고 '+b+'타</span>':'')+'</div>'+
    '<p>'+esc(c.region+' '+c.city)+(t&&!t.sea?' · 차량 약 '+hm(t.min):'')+'</p>'+
    '<p class="fpr"><b>'+(gf!=null?'그린피 <em>'+man1(gf)+'원</em>'+(partHoles(c)?' <i class="badge nine">'+partHoles(c)+'홀 요금</i>':'')+'':'그린피 확인 중')+'</b>'+(sub.length?'<span>'+sub.join(' · ')+'</span>':'')+'</p></div></div>'+
-   '<div class="fst"><div><small>코스 규모</small><b>'+(c.holes?c.holes+'홀 ':'')+esc(c.par3?'파3':c.type||'')+'</b></div><div><small>이동 시간</small><b class="g">'+mv+'</b></div><div><small>1인 예상 비용</small><b>'+(per!=null?man1(per)+'원':'–')+'</b></div></div>'+
+   '<div class="fst"><div><small>코스 규모</small><b>'+(c.holes?c.holes+'홀 ':'')+esc(c.par3?'파3':c.type||'')+'</b></div><div><small>'+esc(from)+' 출발</small><b class="g">'+mv+'</b></div><div><small>1인 예상(주중)</small><b>'+(per!=null?man1(per)+'원':'–')+'</b></div></div><p class="fhow">'+how+'</p>'+
    '<div class="fbt">'+(c.home?'<a class="b1" href="'+esc(c.home)+'" target="_blank" rel="noopener">'+((window.HOMENOTE||{})[c.id]?'안내 페이지 보기':'공식 사이트 예약')+ms('open_in_new')+'</a>':telOf(c)?'<a class="b1" href="tel:'+telOf(c).replace(/[^0-9]/g,'')+'">전화 예약</a>':'<button class="b1" data-open="'+esc(c.id)+'">상세 보기</button>')+
    '<button class="b2" data-log="'+esc(c.id)+'">'+ms('edit_note')+'기록</button></div></article>';
   el.hidden=false;
@@ -645,11 +651,12 @@ function viewLog(){
    avg=sc.length?(sc.reduce(function(a,r){return a+r.total},0)/sc.length).toFixed(1)+'타':'–',best=sc.length?Math.min.apply(null,sc.map(function(r){return r.total})):0,g={};
   rs.forEach(function(r){var o=g[r.cid]||(g[r.cid]={n:0,t:[],b:null});o.n++;if(r.total){o.t.push(r.total);if(!o.b||r.total<o.b.total)o.b=r}});
   var gk=Object.keys(g).filter(function(k){return g[k].b}).sort(function(a,b){return g[a].b.total-g[b].b.total});
-  var empty='<div class="emp"><p>아직 기록이 없어요</p></div>';
+  var empty=rs.length?'<div class="emp"><p>스코어를 적은 기록이 생기면 여기에 보여요</p></div>':'<div class="emp"><p><b>첫 라운드를 남겨 보세요</b></p><p class="small">골프장과 날짜만 있으면 저장돼요. 다녀온 곳은 나의 골프 지도에 채워져요.</p><button class="btn" data-log="">첫 라운드 기록하기</button></div>';
+  var keep=rs.some(function(r){return (r.photos||[]).length})?'<p class="pnote">사진은 이 기기에만 저장돼요. 기기를 바꾸기 전에 <button type="button" class="lnk" data-bk>백업해 주세요</button></p>':'';
   main.innerHTML='<section class="st"><header class="sth"><div><h1>마이페이지</h1></div><button class="b3" data-log="">'+ms('add')+'기록 추가</button></header><div class="stm">'+myTabs('log')+
    '<section class="ss" aria-label="올해 라운드 요약"><div><small>올해 라운드</small><b>'+rs.filter(function(r){return r.date.slice(0,4)===yr}).length+'회</b></div><div><small>평균 스코어</small><b class="g">'+avg+'</b></div><div><small>베스트</small><b class="o">'+(best?best+'타':'–')+'</b></div></section>'+
    '<div class="tb" role="tablist">'+[['log','라운드 일지'],['best','골프장별 최고']].map(function(x){return '<button role="tab" data-lt="'+x[0]+'" aria-selected="'+(LG.tab===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'+
-   (LG.tab==='log'?(rs.length?rs.map(rcard).join(''):empty):
+   keep+(LG.tab==='log'?(rs.length?rs.map(rcard).join(''):empty):
     (gk.length?gk.map(function(k){var o=g[k],a=o.t.reduce(function(x,y){return x+y},0)/o.t.length;return '<article class="rc bs" data-bo="'+esc(k)+'" role="button" tabindex="0"><div><h2>'+esc(BY[k].name)+'</h2><p>총 '+o.n+'회 라운드 · '+o.b.date.replace(/-/g,'.')+' 달성</p></div><div class="rcs"><b class="g">'+o.b.total+'타</b><small class="'+(o.b.total===best?'o':'')+'">'+(o.b.total===best?'개인 베스트':o.n===1?'첫 방문':'평균 '+a.toFixed(1)+'타')+'</small></div></article>'}).join(''):empty))+
    '</div></section>';
   $$('[data-lt]',main).forEach(function(b){b.addEventListener('click',function(){LG.tab=b.getAttribute('data-lt');viewLog()})});
@@ -1194,11 +1201,12 @@ function roundHTML(r,withName){
 function formHTML(){
   var hs='';for(var i=0;i<18;i++)hs+=(i===0?'<div class="hsl">전반 (1~9번 홀)</div>':i===9?'<div class="hsl">후반 (10~18번 홀)</div>':'')+'<input class="hs" type="number" inputmode="numeric" min="1" max="20" data-h="'+i+'" aria-label="'+(i+1)+'번 홀 타수">';
   var hp='';for(var j=0;j<18;j++)hp+=(j===0?'<div class="hsl">전반 파</div>':j===9?'<div class="hsl">후반 파</div>':'')+'<input class="hs hp" type="number" inputmode="numeric" min="3" max="6" value="4" data-p="'+j+'" aria-label="'+(j+1)+'번 홀 파">';
-  return '<div class="rf"><div class="r2"><label>날짜<input type="date" id="rdate" value="'+TODAY+'" max="'+TODAY+'"></label><label>내 스코어<input type="number" id="rtot" inputmode="numeric" min="1" max="300"></label></div>'+
-   '<label>1인 총 비용 (원)<input type="number" id="rcost" inputmode="numeric" min="1" max="3000000" step="1000"></label>'+
-   '<div class="sub">동반자와 스코어</div>'+[1,2,3].map(function(i){return '<div class="rmt"><input type="text" class="rmn" maxlength="12" placeholder="이름" aria-label="동반자 '+i+' 이름"><input type="number" class="rms" inputmode="numeric" min="1" max="300" placeholder="타수" aria-label="동반자 '+i+' 타수"></div>'}).join('')+
-   '<label style="margin-top:12px!important">사진 (최대 3장, 이 기기에만 저장)<input type="file" id="rph" accept="image/*" multiple></label><div id="rphv" class="rph"></div>'+
-   '<details><summary>홀별 타수 · 퍼팅 · 메모</summary><label>기준 파<input type="number" id="rpar" value="72" min="27" max="80" inputmode="numeric"></label><div class="hsg">'+hs+'</div><details class="hpd"><summary>홀별 파</summary><div class="hsg">'+hp+'</div></details>'+
+  return '<div class="rf"><div class="r2"><label>날짜<input type="date" id="rdate" value="'+TODAY+'" max="'+TODAY+'"></label><label>내 스코어 (선택)<input type="number" id="rtot" inputmode="numeric" min="1" max="300"></label></div>'+
+   '<label>사진 (선택, 최대 3장)<input type="file" id="rph" accept="image/*" multiple></label><div id="rphv" class="rph"></div>'+
+   '<p class="pnote">사진은 이 기기에만 저장돼요. 기기를 바꾸기 전에 백업해 주세요. <button type="button" class="lnk" data-bk>백업 메뉴로 가기</button></p>'+
+   '<details class="rd1"><summary>비용 · 동반자</summary><label>1인 총 비용 (원)<input type="number" id="rcost" inputmode="numeric" min="1" max="3000000" step="1000"></label>'+
+   '<div class="sub">동반자와 스코어</div>'+[1,2,3].map(function(i){return '<div class="rmt"><input type="text" class="rmn" maxlength="12" placeholder="이름" aria-label="동반자 '+i+' 이름"><input type="number" class="rms" inputmode="numeric" min="1" max="300" placeholder="타수" aria-label="동반자 '+i+' 타수"></div>'}).join('')+'</details>'+
+   '<details class="rd2"><summary>홀별 타수 · 퍼팅 · 메모</summary><label>기준 파<input type="number" id="rpar" value="72" min="27" max="80" inputmode="numeric"></label><div class="hsg">'+hs+'</div><details class="hpd"><summary>홀별 파</summary><div class="hsg">'+hp+'</div></details>'+
    '<label>총 퍼팅 수<input type="number" id="rput" inputmode="numeric" min="1" max="150"></label><label>메모<textarea id="rmemo" maxlength="400" rows="2"></textarea></label></details>'+
    '<button class="btn" id="rsave">기록 저장하기</button></div>';
 }
@@ -1226,7 +1234,8 @@ function bindRounds(root,cid,after,ed){
     $$('.rmt',root).forEach(function(x,i){var m=ms0[i];if(m){$('.rmn',x).value=m.n;$('.rms',x).value=m.s||''}});
     if(ed.holes)$$('.hs[data-h]',root).forEach(function(x,i){x.value=ed.holes[i]||''});
     if(ed.pars)$$('.hp',root).forEach(function(x,i){x.value=ed.pars[i]||4});
-    if(ed.holes||ed.putts||ed.memo)$('.rf details',root).open=true;
+    if(ed.cost||ms0.length)$('.rf .rd1',root).open=true;
+    if(ed.holes||ed.putts||ed.memo)$('.rf .rd2',root).open=true;
     PH=(ed.photos||[]).slice();thumbs();$('#rsave',root).textContent='수정한 내용 저장하기';
   }
   $('#rsave',root).addEventListener('click',function(){
@@ -1277,7 +1286,7 @@ function myGolfHTML(){
    statHTML(rs.filter(function(r){return true}))+'<button class="btn" id="memmap" style="margin-top:12px">나의 골프 지도 보기</button>'+
    (rl.length?'<div class="quick" style="margin-top:10px">'+rl.map(function(k){return '<span class="chip">'+esc(k)+' '+reg[k].v+'/'+reg[k].t+'</span>'}).join('')+'</div>':'')+
    '<div class="msearch" style="margin-top:10px"><input id="rsq" type="search" placeholder="기록할 골프장 이름 검색" autocomplete="off"></div><div class="list" id="rsr"></div></div>'+
-   '<div class="card"><h3>백업 · 복원</h3>'+
+   '<div class="card" id="bkcard"><h3>백업 · 복원</h3>'+
    '<button class="btn" id="bkx">백업 파일 저장</button> <button class="btn" id="bkc">백업 복사</button><label class="small" style="display:block;margin-top:10px">복원할 백업 파일 선택<input type="file" id="bki" accept=".json,application/json"></label></div>';
 }
 function bindMy(){
@@ -1349,6 +1358,7 @@ function viewMy(){
   '</section>';
   bindMy();bindBk(main);bindAu();
   if(S.plan&&S.plan.cid)planFill(S.plan);planRender();dpRender();
+  if(S.bkJump){delete S.bkJump;var be=$('#bkcard');if(be)setTimeout(function(){be.scrollIntoView({behavior:'smooth',block:'center'})},60)}
   if(S.planJump){delete S.planJump;var pe=$('#planner');if(pe)setTimeout(function(){pe.scrollIntoView({behavior:'smooth',block:'start'})},60)}
 }
 
@@ -1819,6 +1829,10 @@ document.addEventListener('click',function(e){
   if(dl){if(dl.getAttribute('data-arm')!=='1'){dl.setAttribute('data-arm','1');dl.textContent='한 번 더 누르면 삭제';setTimeout(function(){if(dl.isConnected){dl.removeAttribute('data-arm');dl.textContent='삭제'}},3000);return}
     var rid=dl.getAttribute('data-rdel'),rr=S.rounds.filter(function(r){return r.id===rid})[0];S.rounds=S.rounds.filter(function(r){return r.id!==rid});S.del[rid]=1;save();toast('삭제했어요');
     if(rr&&$('#rnew',$('#sheet'))&&!$('#overlay').hidden)openSheet(rr.cid);else{closeSheet();render()}return}
+  var bk=e.target.closest('[data-bk]');
+  if(bk){var f=bk.closest('.rf'),dirty=f&&($('#rtot',f).value||$('#rcost',f).value||$('#rphv',f).children.length||$('#rmemo',f).value);
+    if(dirty&&!bk.getAttribute('data-arm')){bk.setAttribute('data-arm','1');bk.textContent='입력한 내용은 사라져요. 한 번 더 누르면 이동';return}
+    closeSheet();S.bkJump=1;if(location.hash==='#my')render();else location.hash='#my';return}
   var pid=e.target.closest('[data-pid]');if(pid){openPlace(pid.getAttribute('data-pid'));return}
   var inf=e.target.closest('[data-info]');if(inf){closeSheet();openSheet(inf.getAttribute('data-info'));return}
   var id=e.target.closest('.place[data-id],.pkcard[data-id],.ccard[data-id],.ev [data-id],.cmp [data-id],.near [data-id]');
