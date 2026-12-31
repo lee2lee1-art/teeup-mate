@@ -664,7 +664,8 @@ function vlong(r){return vsp(r)+' (PAR '+(r.par||72)+')'}
 function matesChips(r){var m=r.mates||[];if(m.length)return m.map(function(x){return '<span>'+esc(x.n)+(x.s?' '+x.s+'타':'')+'</span>'}).join('');return r.partners?'<span>'+esc(r.partners)+'</span>':''}
 function rcard(r){
   var c=BY[r.cid],pb=isPB(r),mt=matesChips(r);
-  return '<article class="rc" data-round="'+esc(r.id)+'" role="button" tabindex="0"><header><div><div class="rcn"><h2>'+esc(c.name)+'</h2>'+(pb?'<span class="tg">베스트 갱신</span>':'')+'</div><p>'+dstr(r.date)+' · '+esc(c.region+' '+c.city)+'</p></div><div class="rcs">'+(r.total?'<b class="'+(pb?'g':'')+'">'+r.total+'타</b><small>'+vlong(r)+'</small>':'<b class="nb">방문</b>')+'</div></header>'+
+  var on=LG.sel&&LG.sel[r.id];
+  return '<article class="rc'+(LG.sel?' pick'+(on?' on':''):'')+'" data-round="'+esc(r.id)+'" role="'+(LG.sel?'checkbox" aria-checked="'+!!on:'button')+'" tabindex="0"><header><div><div class="rcn"><h2>'+esc(c.name)+'</h2>'+(pb?'<span class="tg">베스트 갱신</span>':'')+'</div><p>'+dstr(r.date)+' · '+esc(c.region+' '+c.city)+'</p></div><div class="rcs">'+(r.total?'<b class="'+(pb?'g':'')+'">'+r.total+'타</b><small>'+vlong(r)+'</small>':'<b class="nb">방문</b>')+'</div></header>'+
    (r.photos&&r.photos[0]?'<img class="rci" src="'+esc(r.photos[0])+'" alt="'+esc(c.name)+' 라운드 사진">':'')+
    (mt?'<div class="rcm">'+mt+'</div>':'')+
    (r.cost?'<div class="rcc"><span>그린피 + 카트·캐디 1/N</span><b>1인 '+r.cost.toLocaleString('ko-KR')+'원</b></div>':'')+'</article>';
@@ -679,10 +680,26 @@ function viewLog(){
   main.innerHTML='<section class="st"><header class="sth"><div><h1>마이페이지</h1></div><button class="b3" data-log="">'+ms('add')+'기록 추가</button></header><div class="stm">'+myTabs('log')+
    '<section class="ss" aria-label="올해 라운드 요약"><div><small>올해 라운드</small><b>'+rs.filter(function(r){return r.date.slice(0,4)===yr}).length+'회</b></div><div><small>평균 스코어</small><b class="g">'+avg+'</b></div><div><small>베스트</small><b class="o">'+(best?best+'타':'–')+'</b></div></section>'+
    '<div class="tb" role="tablist">'+[['log','라운드 일지'],['best','골프장별 최고']].map(function(x){return '<button role="tab" data-lt="'+x[0]+'" aria-selected="'+(LG.tab===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'+
+   (LG.tab==='log'&&rs.length?'<div class="selbar">'+(LG.sel?'<button type="button" class="lnk" data-sall>'+(rs.every(function(r){return LG.sel[r.id]})?'전체 해제':'전체 선택')+'</button><button type="button" class="lnk" data-soff>취소</button>':'<span>기록 '+rs.length+'개</span><button type="button" class="lnk" data-son>선택해서 지우기</button>')+'</div>':'')+
    keep+(LG.tab==='log'?(rs.length?rs.map(rcard).join(''):empty):
     (gk.length?gk.map(function(k){var o=g[k],a=o.t.reduce(function(x,y){return x+y},0)/o.t.length;return '<article class="rc bs" data-bo="'+esc(k)+'" role="button" tabindex="0"><div><h2>'+esc(BY[k].name)+'</h2><p>총 '+o.n+'회 라운드 · '+o.b.date.replace(/-/g,'.')+' 달성</p></div><div class="rcs"><b class="g">'+o.b.total+'타</b><small class="'+(o.b.total===best?'o':'')+'">'+(o.b.total===best?'개인 베스트':o.n===1?'첫 방문':'평균 '+a.toFixed(1)+'타')+'</small></div></article>'}).join(''):empty))+
-   '</div></section>';
-  $$('[data-lt]',main).forEach(function(b){b.addEventListener('click',function(){LG.tab=b.getAttribute('data-lt');viewLog()})});
+   (LG.sel?'<div class="delbar" role="region" aria-label="선택한 기록 지우기"></div>':'')+'</div></section>';
+  $$('[data-lt]',main).forEach(function(b){b.addEventListener('click',function(){LG.tab=b.getAttribute('data-lt');LG.sel=null;viewLog()})});
+  var q=$('[data-son]',main);if(q)q.addEventListener('click',function(){LG.sel={};viewLog()});
+  q=$('[data-soff]',main);if(q)q.addEventListener('click',function(){LG.sel=null;viewLog()});
+  q=$('[data-sall]',main);if(q)q.addEventListener('click',function(){var all=rs.every(function(r){return LG.sel[r.id]});LG.sel={};if(!all)rs.forEach(function(r){LG.sel[r.id]=1});viewLog()});
+  /* 고른 개수와 한 번 더 확인 */
+  function bar(ask){var d=$('.delbar',main);if(!d)return;var ids=rs.filter(function(r){return LG.sel[r.id]}).map(function(r){return r.id}),n=ids.length;
+    d.innerHTML=ask?'<p><b>기록 '+n+'개를 지울까요?</b><br>사진과 메모도 함께 지워지고 되돌릴 수 없어요.</p><div><button type="button" class="btn ghost" data-dno>아니요</button><button type="button" class="btn del" data-dyes>지우기</button></div>':
+      '<div><button type="button" class="btn del" data-dask'+(n?'':' disabled')+'>'+(n?n+'개 지우기':'지울 기록을 눌러 고르세요')+'</button></div>';
+    var b=$('[data-dask]',d);if(b)b.addEventListener('click',function(){bar(true)});
+    b=$('[data-dno]',d);if(b)b.addEventListener('click',function(){bar(false)});
+    b=$('[data-dyes]',d);if(b)b.addEventListener('click',function(){ids.forEach(function(id){S.del[id]=1});S.rounds=S.rounds.filter(function(r){return ids.indexOf(r.id)<0});LG.sel=null;save();viewLog();toast('기록 '+n+'개를 지웠어요')})}
+  if(LG.sel){bar(false);
+    $$('[data-round]',main).forEach(function(a){function t(){var id=a.getAttribute('data-round');if(LG.sel[id])delete LG.sel[id];else LG.sel[id]=1;a.classList.toggle('on',!!LG.sel[id]);a.setAttribute('aria-checked',!!LG.sel[id]);bar(false);
+        var c=$('[data-sall]',main);if(c)c.textContent=rs.every(function(r){return LG.sel[r.id]})?'전체 해제':'전체 선택'}
+      a.addEventListener('click',t);a.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}})});
+    return}
   $$('[data-round],[data-bo]',main).forEach(function(a){function go(){var k=a.getAttribute('data-bo');if(k){openSheet(k);return}
     var r=S.rounds.filter(function(x){return x.id===a.getAttribute('data-round')})[0];if(r)openOverlay('<div class="shead"><div><h2>'+esc(BY[r.cid].name)+'</h2><p>'+dstr(r.date)+'</p></div><button class="x" data-close aria-label="닫기">×</button></div><div class="sbody"><div class="blk">'+roundHTML(r,false)+'</div></div>')}
     a.addEventListener('click',go);a.addEventListener('keydown',function(e){if(e.key==='Enter')go()})});
