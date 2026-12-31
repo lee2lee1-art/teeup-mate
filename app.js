@@ -232,18 +232,27 @@ function orgPill(){return '<label class="orgpill">'+ICO.pin+'<select id="org" ar
 function bkToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function bkList(){S.book=S.book||[];return S.book.slice().sort(function(a,b){return (a.date+a.time).localeCompare(b.date+b.time)})}
 function bkNext(){var t=bkToday();return bkList().filter(function(b){return b.date>=t})}
-function bkParse(tx){
-  var o={raw:tx},t=String(tx||''),y=new Date().getFullYear(),m;
-  if((m=t.match(/(20\d{2})[.\-\/년\s]+(\d{1,2})[.\-\/월\s]+(\d{1,2})/)))o.date=m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2);
-  else if((m=t.match(/(\d{1,2})\s*[\/.월]\s*(\d{1,2})\s*일?/))){var mm=+m[1],dd=+m[2],yy=y;var cand=new Date(yy,mm-1,dd);if(cand<new Date(Date.now()-864e5*30))yy++;o.date=yy+'-'+('0'+mm).slice(-2)+'-'+('0'+dd).slice(-2)}
-  if((m=t.match(/(오전|오후)?\s*(\d{1,2})\s*[:시]\s*(\d{2})/))){var hh=+m[2];if(m[1]==='오후'&&hh<12)hh+=12;o.time=('0'+hh).slice(-2)+':'+m[3]}
+function bkParse(tx,img){
+  var o={raw:tx},t=String(tx||''),m;
+  if(img)t=t.replace(/([가-힣])[ \t]+(?=[가-힣])/g,'$1');
+  function iso(y,mo,d){mo=+mo;d=+d;if(mo<1||mo>12||d<1||d>31)return '';if(!y){y=new Date().getFullYear();if(new Date(y,mo-1,d)<new Date(Date.now()-864e5*30))y++}else if(+y<100)y=2000+ +y;return y+'-'+('0'+mo).slice(-2)+'-'+('0'+d).slice(-2)}
+  /* 날짜: '라운드일·이용일·티오프' 옆의 것을 먼저, 그다음 오늘 이후의 첫 날짜 */
+  var dates=[],re=/(?:(20\d{2}|\b\d{2})\s*[.\-\/년]\s*)?(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})(?!\d)/g;
+  while((m=re.exec(t))){var v=iso(m[1],m[2],m[3]);if(v)dates.push({v:v,lab:/(라운드|라운딩|이용|내장|티오프|티업|일시|플레이)[^\n\d]{0,8}$/.test(t.slice(Math.max(0,m.index-16),m.index))})}
+  var d=dates.filter(function(x){return x.lab})[0]||dates.filter(function(x){return x.v>=bkToday()})[0]||dates[0];if(d)o.date=d.v;
+  /* 시간: 티오프 옆 → 오전·오후·'시' 표기 → 그 밖 (사진의 첫 줄은 휴대폰 시계라 뒤로) */
+  var times=[],tr=/(오전|오후)?\s*(?<!\d)([01]?\d|2[0-3])\s*([:시])\s*([0-5]\d)(?!\d)/g,first=img?t.replace(/^\s+/,'').indexOf('\n')+(t.length-t.replace(/^\s+/,'').length):-1;
+  while((m=tr.exec(t))){var h=+m[2];if(m[1]==='오후'&&h<12)h+=12;if(m[1]==='오전'&&h===12)h=0;var lab=/(티오프|티업|티타임|시간|일시|tee)[^\n]{0,24}$/i.test(t.slice(Math.max(0,m.index-30),m.index));
+    times.push({v:('0'+h).slice(-2)+':'+m[4],r:lab?3:(m.index<first?0:(m[1]||m[3]==='시'?2:1))})}
+  times.sort(function(x,y){return y.r-x.r});if(times[0])o.time=times[0].v;
   if((m=t.match(/(?:락커|락카|로커|라커|locker)\s*(?:번호)?\s*[:：]?\s*([A-Za-z]?\s*\d{1,4}(?:\s*[,\/·]\s*[A-Za-z]?\d{1,4})*)/i)))o.locker=m[1].replace(/\s+/g,'');
-  if((m=t.match(/코스\s*[:：][ \t]*([^\n]{1,20})/)))o.course=m[1].trim();
+  if((m=t.match(/^[ \t]*코스[ \t]*[:：]?[ \t]*([가-힣A-Za-z]{1,8}[ \t]*코스)[ \t]*$/m)))o.course=m[1].replace(/\s*코스$/,' 코스');
+  else if((m=t.match(/코스\s*[:：][ \t]*([^\n]{1,20})/)))o.course=m[1].trim();
   else if((m=t.match(/([가-힣A-Za-z]{1,8})[ \t]*코스/)))o.course=m[1]+' 코스';
-  else if((m=t.match(/\b(OUT|IN|EAST|WEST|SOUTH|NORTH|동|서|남|북)\s*(?:→|->|\/)/i)))o.course=m[1];
-  if((m=t.match(/(\d)\s*(?:인|명)/)))o.people=+m[1];
+  else if((m=t.match(/\b(OUT|IN|EAST|WEST|SOUTH|NORTH|동|서|남|북)\s*(?:→|->|\/)/i)))o.course=m[1].replace(/\s*코스$/,' 코스');
+  if((m=t.match(/(?<!\d)([1-8])\s*(?:인(?!증)|명)/)))o.people=+m[1];
   if((m=t.match(/(?:예약번호|예약 번호|접수번호)\s*[:：]?\s*([A-Za-z0-9\-]{4,})/)))o.no=m[1];
-  var best=null;ALL.forEach(function(c){var n=c.name.replace(/\s*\(.*?\)/g,'').replace(/(컨트리클럽|골프클럽|골프장|CC|GC|C\.C|G\.C|cc|gc)$/,'').trim();if(n.length>=2&&t.indexOf(n)>=0&&(!best||n.length>best.n.length))best={c:c,n:n}});
+  var best=null;ALL.forEach(function(c){var n=c.name.replace(/\s*\(.*?\)/g,'').replace(/(컨트리클럽|골프클럽|골프장|CC|GC|C\.C|G\.C|cc|gc)$/,'').trim();if(n.length>=2&&(img?t.replace(/\s/g,''):t).indexOf(img?n.replace(/\s/g,''):n)>=0&&(!best||n.length>best.n.length))best={c:c,n:n}});
   if(best){o.cid=best.c.id;o.name=best.c.name}
   if(/티스캐너|teescanner/i.test(t))o.src='티스캐너';else if(/카카오/.test(t))o.src='카카오골프예약';else if(/xgolf|엑스골프/i.test(t))o.src='XGOLF';
   return o;
@@ -255,9 +264,10 @@ function bkCard(b,big){var c=b.cid&&BY[b.cid];
    '<div class="bkg"><div><small>날짜</small><b>'+esc((b.date||'').slice(5).replace('-','/'))+'</b></div><div><small>티오프</small><b>'+esc(b.time||'-')+'</b></div><div><small>코스</small><b>'+esc(b.course||'-')+'</b></div><div><small>락커</small><b>'+esc(b.locker||'-')+'</b></div></div>'+
    '<div class="bka">'+(c?'<button data-open="'+esc(c.id)+'">골프장 정보</button>':'')+'<a href="https://map.kakao.com/link/search/'+encodeURIComponent((b.name||'').replace(/\s*\(.*?\)/g,''))+'" rel="noopener">길찾기</a><button data-bkshare="'+esc(b.id)+'">동반자에게 보내기</button><button data-bkedit="'+esc(b.id)+'">수정</button></div></div>'}
 function bkHomeHTML(){var n=bkNext();if(!n.length)return '';return '<section class="hsec bkhome"><div class="hhead"><h2>다가오는 라운드</h2>'+(n.length>1?'<span>'+n.length+'건</span>':'')+'</div>'+bkCard(n[0],true)+'</section>'}
+function webApp(){return /(^|\.)teeup-mate\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)}
 function bkForm(b){b=b||{};var opts=ALL.slice().sort(function(x,y){return x.name.localeCompare(y.name)});
   openOverlay('<div class="shead"><div><h2>'+(b.id?'예약 수정':'예약 추가')+'</h2></div><button class="x" data-close aria-label="닫기">×</button></div><div class="sbody bkform">'+
-   (b.id?'':'<textarea id="bkraw" rows="5" placeholder="예약 문자를 여기에 붙여 넣기"></textarea><button class="ghostbtn" id="bkparse" style="margin:6px 0 12px">내용에서 자동으로 채우기</button>')+
+   (b.id?'':'<div class="scan">'+(webApp()?'<label class="scanbtn">예약 화면·문자 캡처 불러오기<input type="file" id="bkf" accept="image/*" hidden></label>':'')+'<textarea id="bkraw" rows="5" aria-label="예약 문자" placeholder="예약 문자를 여기에 붙여 넣기"></textarea><button class="ghostbtn" id="bkparse" style="margin:6px 0">내용에서 자동으로 채우기</button><p class="pnote" id="bkmsg" aria-live="polite">'+(webApp()?'캡처 사진은 이 기기 안에서만 읽어요. 처음에는 읽기 도구를 내려받느라 시간이 걸려요.':'사진 불러오기는 웹사이트에서 쓸 수 있어요.')+'</p></div>')+
    '<label>골프장<input id="bkname" list="bkcl" value="'+esc(b.name||'')+'" placeholder="골프장 이름"></label><datalist id="bkcl">'+opts.map(function(c){return '<option value="'+esc(c.name)+'">'}).join('')+'</datalist>'+
    '<div class="bk2"><label>날짜<input id="bkdate" type="date" value="'+esc(b.date||'')+'"></label><label>티오프<input id="bktime" type="time" value="'+esc(b.time||'')+'"></label></div>'+
    '<div class="bk2"><label>코스<input id="bkcourse" value="'+esc(b.course||'')+'" placeholder="예: 레이크 코스"></label><label>락커<input id="bklocker" value="'+esc(b.locker||'')+'" placeholder="예: 215"></label></div>'+
@@ -265,9 +275,14 @@ function bkForm(b){b=b||{};var opts=ALL.slice().sort(function(x,y){return x.name
    '<label>메모<input id="bkmemo" value="'+esc(b.memo||'')+'" placeholder="동반자, 준비물 등"></label>'+
    '<div class="fbtns">'+(b.id?'<button class="ghostbtn" id="bkdel">삭제</button>':'')+'<button class="primbtn" id="bksave">저장</button></div></div>');
   var sh=$('#sheet');
-  var pb=$('#bkparse',sh);if(pb)pb.addEventListener('click',function(){var o=bkParse($('#bkraw',sh).value);
-    [['bkname','name'],['bkdate','date'],['bktime','time'],['bkcourse','course'],['bklocker','locker'],['bkpeople','people'],['bksrc','src']].forEach(function(f){if(o[f[1]]!=null&&o[f[1]]!=='')$('#'+f[0],sh).value=o[f[1]]});
-    toast((o.date?'날짜·':'')+(o.time?'시간·':'')+(o.name?'골프장·':'')+(o.locker?'락커·':'')+'채웠어요. 틀린 칸은 고쳐 주세요')});
+  var msg=$('#bkmsg',sh);
+  function fill(text,img){var o=bkParse(text,img),got=[];
+    [['bkname','name','골프장'],['bkdate','date','날짜'],['bktime','time','시간'],['bkcourse','course','코스'],['bklocker','locker','락커'],['bkpeople','people','인원'],['bksrc','src','예약처']].forEach(function(f){if(o[f[1]]!=null&&o[f[1]]!==''){$('#'+f[0],sh).value=o[f[1]];got.push(f[2])}});
+    msg.textContent=got.length?'채운 항목: '+got.join(', ')+'. 저장하기 전에 꼭 맞는지 확인해 주세요.':'읽을 수 있는 내용을 찾지 못했어요. 직접 입력해 주세요.'}
+  var pb=$('#bkparse',sh);if(pb)pb.addEventListener('click',function(){fill($('#bkraw',sh).value)});
+  var bf=$('#bkf',sh);if(bf)bf.addEventListener('change',function(){var f=bf.files[0];bf.value='';if(!f)return;msg.textContent='읽는 중이에요…';
+    TMScan.read(f,function(p){msg.textContent='읽는 중이에요… '+p+'%'}).then(function(t){if(!msg.isConnected)return;$('#bkraw',sh).value=t;fill(t,true)},function(){msg.textContent='사진을 읽지 못했어요. 인터넷 연결을 확인하거나 직접 입력해 주세요.'})});
+  sh.fillShared=function(t,img){$('#bkraw',sh).value=t;fill(t,img)};
   $('#bksave',sh).addEventListener('click',function(){var nm=$('#bkname',sh).value.trim(),c=ALL.filter(function(x){return x.name===nm})[0];
     var r={id:b.id||('b'+Date.now()),name:nm,cid:c?c.id:(b.cid||null),date:$('#bkdate',sh).value,time:$('#bktime',sh).value,course:$('#bkcourse',sh).value.trim(),locker:$('#bklocker',sh).value.trim(),people:+$('#bkpeople',sh).value||null,src:$('#bksrc',sh).value.trim(),memo:$('#bkmemo',sh).value.trim()};
     if(!r.date){toast('날짜를 넣어 주세요');return}
@@ -1879,6 +1894,16 @@ document.addEventListener('click',function(e){
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){legendOpen(false);closeSheet()}});
 window.addEventListener('hashchange',function(){closeSheet();render()});
 render();
+function openShared(t,img,kind){
+  var sc=TMScan.parse(t,ALL,TODAY);
+  kind=kind||(sc.holes.length||sc.pars.length||/스\s*코\s*어|타\s*수|\bPAR\b/i.test(t)?'score':'book');
+  if(kind==='score')openLog('');else bkForm();
+  var sh=$('#sheet');
+  if(kind==='score')sh.scanText(t);else sh.fillShared(t,img);
+  var sw=document.createElement('button');sw.type='button';sw.className='lnk';sw.textContent=kind==='score'?'스코어가 아니라 예약이에요':'예약이 아니라 스코어 기록이에요';
+  sw.addEventListener('click',function(){openShared(t,img,kind==='score'?'book':'score')});
+  $(kind==='score'?'#scmsg':'#bkmsg',sh).after(sw);
+}
 /* 안드로이드 홈 화면 앱에서 '공유'로 받은 사진·글 (sw.js가 잠시 담아 둠) */
 if(/[?&]shared=1/.test(location.search)&&window.caches){
   try{history.replaceState(null,'',location.pathname+'#log')}catch(e){}
@@ -1886,6 +1911,9 @@ if(/[?&]shared=1/.test(location.search)&&window.caches){
     return Promise.all([c.match('/shared-image'),c.match('/shared-text')]).then(function(r){
       return Promise.all([r[0]&&r[0].blob(),r[1]&&r[1].text()]).then(function(v){
         c.delete('/shared-image');c.delete('/shared-text');if(!v[0]&&!v[1])return;
-        render();openLog('');var sh=$('#sheet');if(v[0])sh.scanFile(v[0]);else sh.scanText(v[1])})})}).catch(function(){toast('공유한 내용을 읽지 못했어요')});
+        render();
+        if(!v[0])return openShared(v[1],false);
+        toast('공유한 사진을 읽는 중이에요. 잠시만 기다려 주세요');
+        return TMScan.read(v[0]).then(function(t){openShared(t,true)})})})}).catch(function(){toast('공유한 내용을 읽지 못했어요')});
 }
 })();
