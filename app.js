@@ -109,7 +109,7 @@ function slimBadges(c){var h='';h+=closureBadge(c);
   if(c.mil)h+='<span class="badge" style="background:#f6eed6;color:#6d5415">군 체력단련장</span>';
   else if(c.par3)h+='<span class="badge par3">파3</span>';
   else if(c.type==='대중제')h+='<span class="badge">대중제</span>';else if(c.type==='회원제')h+='<span class="badge member">회원제</span>';else if(/개장/.test(c.type))h+='<span class="badge up">개장 예정</span>';
-  if(c.holes)h+='<span class="badge gray">'+c.holes+'홀</span>';
+  if(c.holes)h+='<span class="badge '+(isShort(c)?'nine':'gray')+'">'+c.holes+'홀</span>';
   if((window.NOCADDIE||{})[c.id])h+='<span class="badge nc">노캐디</span>';
   return h}
 function logoHTML(c){
@@ -291,7 +291,7 @@ function viewHome(){
   '<section class="hm"><div class="hm-top"><h1>이번 주말,<br>어디서 칠까요?</h1>'+orgPill()+'</div>'+
   '<label class="search">'+ICO.search+'<input id="q" placeholder="골프장 이름, 지역으로 찾기" autocomplete="off" value="'+esc(H.q)+'"></label>'+
   '<div class="qrow scrollx"><button class="qchip dark" id="fbtn">'+ICO.filter+'필터<b id="fcnt"></b></button>'+
-   '<button class="qchip" data-q="tl">1시간 안</button><button class="qchip" data-q="cap">주말 20만 원 이하</button><button class="qchip" data-q="nc">노캐디</button><button class="qchip" data-q="two">2인 플레이</button><button class="qchip" data-q="ev">이벤트</button></div></section>'+
+   '<button class="qchip" data-q="full">18홀 이상</button><button class="qchip" data-q="tl">1시간 안</button><button class="qchip" data-q="cap">주말 20만 원 이하</button><button class="qchip" data-q="nc">노캐디</button><button class="qchip" data-q="two">2인 플레이</button><button class="qchip" data-q="ev">이벤트</button></div></section>'+
   bkHomeHTML()+
   '<nav class="hgrid slim scrollx" aria-label="바로가기">'+tiles.map(function(t){return '<button class="htile" data-ht="'+t[0]+'" data-hv="'+t[1]+'"><span style="background:'+t[4]+'">'+t[2]+'</span>'+t[3]+'</button>'}).join('')+'</nav>'+
   '<section class="hsec" id="home-list"><div class="hhead"><h2>골프장</h2><span id="rcount"></span><label class="qchip sortpill" style="margin-left:auto">'+ICO.bars+'<select id="hsort" aria-label="정렬">'+[['rec','추천순'],['near','가까운 순'],['wd','주중 그린피 낮은 순'],['wdh','주중 그린피 높은 순'],['we','주말 그린피 낮은 순'],['weh','주말 그린피 높은 순'],['name','이름순']].map(function(o){return '<option value="'+o[0]+'"'+(H.sort===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label></div>'+
@@ -319,7 +319,7 @@ function rgList(s){return s&&typeof s==='object'?Object.keys(s).filter(function(
 function rgOne(s){var l=rgList(s);return l.length===1?l[0]:''}
 function rgChips(regs,s,attr,cnt){var ks=Object.keys(regs).sort(function(x,y){return cnt?regs[y]-regs[x]:(x<y?-1:1)});return '<div class="frow"><button class="chip'+(rgAny(s)?'':' on')+'" '+attr+'="">전국</button>'+ks.map(function(r){return '<button class="chip'+(s[r]?' on':'')+'" '+attr+'="'+esc(r)+'" aria-pressed="'+(!!s[r])+'">'+esc(r)+(cnt?' <small>'+regs[r]+'</small>':'')+'</button>'}).join('')+'</div>'}
 function rgToggle(s,r){if(!r){for(var k in s)delete s[k];return}s[r]=!s[r]}
-function homeList(){var l=filterList(H);if(H.cap)l=l.filter(function(c){var w=weLow(c);return w!=null&&w<=H.cap});return rank(l,H.q)}
+function homeList(){var l=filterList(H);if(H.f.full)l=l.filter(function(c){return !isShort(c)});if(H.cap)l=l.filter(function(c){var w=weLow(c);return w!=null&&w<=H.cap});return rank(l,H.q)}
 function updateHome(){
   var list=homeList();
   $('#rcount').textContent=list.length+'곳';
@@ -417,6 +417,9 @@ function kCss(v){try{return getComputedStyle(document.documentElement).getProper
 function kBlank(){return K.blank||(K.blank=new kakao.maps.MarkerImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'),new kakao.maps.Size(1,1)))}
 function kInit(){
   var el=document.getElementById('kmap');if(!el)return;
+  if(window.ResizeObserver){var fb=el.closest('.fd')&&el.closest('.fd').querySelector('.fbot');
+    if(fb)new ResizeObserver(function(){var a=el.getBoundingClientRect(),b=fb.getBoundingClientRect();
+      el.style.setProperty('--kc',(b.height&&b.left-a.left<160?Math.max(0,a.bottom-b.top+4):0)+'px')}).observe(fb)}
   K.map=new kakao.maps.Map(el,{center:new kakao.maps.LatLng(37.4,127.1),level:9});
   K.map.setMaxLevel(13);
   K.cl=new kakao.maps.MarkerClusterer({map:K.map,averageCenter:true,minLevel:10,disableClickZoom:true,gridSize:60,minClusterSize:3,
@@ -462,9 +465,9 @@ function kLabels(){if(!K.map||!K.labs)return;
       if(d){used.push([q.x+d[0],q.y+d[1]-(p.sel?16:0),w,p.sel?32:24]);on.push({x:q.x+d[0],y:q.y+d[1],o:o})}else hid.push({x:q.x,y:q.y,ids:[o.l[0].id]})}
     if(!d){if(o.ov)o.ov.setMap(null);return}
     var key=(p.sel?1:0)+'|'+(p.vis?1:0);
-    if(!o.ov||o.key!==key){if(o.ov)o.ov.setMap(null);var e=document.createElement('div'),cl=pillCol(o.l,p.vis);e.className='pl'+(p.sel?' pk':'')+(p.vis?' vis':'');
+    if(!o.ov||o.key!==key){if(o.ov)o.ov.setMap(null);var e=document.createElement('div'),cl=pillCol(o.l,p.vis);e.className='pl'+(p.sel?' pk':'')+(p.vis?' vis':'')+(p.short?' short':'');
       e.style.setProperty('--pc',cl[0]);e.style.setProperty('--pc2',cl[1]||cl[0]);
-      e.innerHTML='<span>'+(p.sel?ms('golf_course'):'')+esc(p.name)+(p.price?'<em>'+p.price+'</em>':'')+'<b class="bdg" hidden></b></span>';e.addEventListener('click',function(ev){ev.stopPropagation();
+      e.innerHTML='<span>'+(p.sel?ms('golf_course'):'')+esc(p.name)+(p.tag?'<i class="hn">'+p.tag+'</i>':'')+(p.price?'<em>'+p.price+'</em>':'')+'<b class="bdg" hidden></b></span>';e.addEventListener('click',function(ev){ev.stopPropagation();
         if(ev.target.closest('.bdg')){K.map.setLevel(Math.max(1,K.map.getLevel()-2));K.map.setCenter(o.pos)}else fsel(o.l[0].id)});
       o.el=e;o.ov=new kakao.maps.CustomOverlay({position:o.pos,content:e,yAnchor:p.sel?1:.5,zIndex:p.sel?9:2,clickable:true});o.key=key;o.ov.setMap(K.map)}
     else if(!o.ov.getMap())o.ov.setMap(K.map);
@@ -475,7 +478,9 @@ function ms(n,cls){return '<span class="ms'+(cls?' '+cls:'')+'" aria-hidden="tru
 function sname(n){n=String(n||'').replace(/\s*\(.*?\)/g,'').trim();var s=n.replace(/\s*(컨트리클럽|컨트리 클럽|골프클럽|골프 클럽|골프리조트|골프장|C\.?C\.?|G\.?C\.?)$/i,'').trim();return s.length>1?s:n}
 function man1(n){return (Math.round(n/1000)/10).toFixed(1)+'만'}
 function bestOf(id){var b=0;S.rounds.forEach(function(r){if(r.cid===id&&r.total&&(!b||r.total<b))b=r.total});return b}
+function isShort(c){return !!c.holes&&c.holes<18}
 function mapOk(c){
+  if(M.full&&isShort(c))return false;
   if(!matchTr(c,M.tr))return false;
   if(M.vis&&!visN()[c.id])return false;
   if(!rgOk(M.rg,c.region))return false;
@@ -485,12 +490,17 @@ function mapOk(c){
   if(M.tl){var t=travel(c);if(!t||t.min>M.tl)return false}
   return true;
 }
+/* 요금이 6·9·12홀 것뿐이면 그 홀 수 (18홀 기준과 섞어 보이지 않게 표시) */
+function partHoles(c){var p=cmpPick(c.id);if(!p||!p.it)return 0;
+  var t=((p.d.basis||'')+' '+(p.it.label||'')).replace(/(6|9|12)홀 (코스|골프장)/g,'');
+  if(/18홀|16홀|18H/.test(t))return 0;var m=t.match(/(6|9|12)홀/);return m?+m[1]:0}
 function pillInfo(l){
-  var c=l[0],w=null,V=visN();l.forEach(function(x){var v=wdLow(x);if(v!=null&&(w==null||v<w))w=v});
-  return {name:sname(c.name),price:w==null?'':man1(w),vis:l.some(function(x){return V[x.id]}),sel:l.some(function(x){return x.id===M.sel})};
+  var c=l[0],w=null,u=0,V=visN();l.forEach(function(x){var v=wdLow(x);if(v!=null&&(w==null||v<w)){w=v;u=partHoles(x)}});
+  var short=l.every(isShort);
+  return {name:sname(c.name),price:w==null?'':man1(w)+(u?'/'+u+'홀':''),tag:short?c.holes+'홀':'',short:short,vis:l.some(function(x){return V[x.id]}),sel:l.some(function(x){return x.id===M.sel})};
 }
 function txW(s){var w=0;for(var i=0;i<s.length;i++)w+=/[가-힣]/.test(s[i])?11.6:s[i]===' '?3.5:7.4;return w}
-function pillW(p){return txW(p.name)+(p.price?4+txW(p.price):0)+(p.sel?18:0)+22}
+function pillW(p){return txW(p.name)+(p.tag?4+txW(p.tag):0)+(p.price?4+txW(p.price):0)+(p.sel?18:0)+22}
 /* 이름표 색: 다녀온 곳은 주황, 회원제·대중제가 함께면 반반, 나머지는 골프장 유형 색 */
 function pillCol(l,vis){return vis?['var(--org2)']:l[0].mixed?['var(--c-public)','var(--c-member)']:['var('+fillVar(l[0])+')']}
 /* 이름표 자리 찾기(화면 px): 제자리에서 가까운 순서로 빈 곳을 찾고, 없으면 null */
@@ -520,7 +530,7 @@ function fcard(){
    (grp?'<div class="fgrp scrollx">'+grp.map(function(x){return '<button data-fs="'+esc(x.id)+'" class="'+(x.id===c.id?'on':'')+'">'+esc(x.name)+'</button>'}).join('')+'</div>':'')+
    '<div class="ftop" data-open="'+esc(c.id)+'" role="button" tabindex="0" aria-label="'+esc(c.name)+' 상세 보기"><span class="fph">'+(ph?'<img src="'+esc(ph)+'" alt="내가 남긴 사진">':logoHTML(c))+'</span><div class="fcp"><div class="fnm"><h2>'+esc(c.name)+'</h2>'+(b?'<span class="tg">내 최고 '+b+'타</span>':'')+'</div>'+
    '<p>'+esc(c.region+' '+c.city)+(t&&!t.sea?' · 차량 약 '+hm(t.min):'')+'</p>'+
-   '<p class="fpr"><b>'+(gf!=null?'그린피 <em>'+man1(gf)+'원</em>':'그린피 확인 중')+'</b>'+(sub.length?'<span>'+sub.join(' · ')+'</span>':'')+'</p></div></div>'+
+   '<p class="fpr"><b>'+(gf!=null?'그린피 <em>'+man1(gf)+'원</em>'+(partHoles(c)?' <i class="badge nine">'+partHoles(c)+'홀 요금</i>':'')+'':'그린피 확인 중')+'</b>'+(sub.length?'<span>'+sub.join(' · ')+'</span>':'')+'</p></div></div>'+
    '<div class="fst"><div><small>코스 규모</small><b>'+(c.holes?c.holes+'홀 ':'')+esc(c.par3?'파3':c.type||'')+'</b></div><div><small>이동 시간</small><b class="g">'+mv+'</b></div><div><small>1인 예상 비용</small><b>'+(per!=null?man1(per)+'원':'–')+'</b></div></div>'+
    '<div class="fbt">'+(c.home?'<a class="b1" href="'+esc(c.home)+'" target="_blank" rel="noopener">'+((window.HOMENOTE||{})[c.id]?'안내 페이지 보기':'공식 사이트 예약')+ms('open_in_new')+'</a>':telOf(c)?'<a class="b1" href="tel:'+telOf(c).replace(/[^0-9]/g,'')+'">전화 예약</a>':'<button class="b1" data-open="'+esc(c.id)+'">상세 보기</button>')+
    '<button class="b2" data-log="'+esc(c.id)+'">'+ms('edit_note')+'기록</button></div></article>';
@@ -532,7 +542,7 @@ function viewFind(){
   if(!M.rg||typeof M.rg!=='object')M.rg={};
   main.innerHTML='<section class="fd" aria-label="전국 골프장 지도"><div class="mapwrap">'+(K.ok?'<div id="kmap" style="width:100%;height:100%"></div>':'<svg id="svg" viewBox="0 0 '+W+' '+HH+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="대한민국 골프장 지도"><g id="vp"><g id="base"></g><g id="dyn"></g></g></svg>')+'<div class="maptip" id="tip" hidden></div></div>'+
   '<header class="ftb"><div class="fsr">'+ms('search')+'<input id="msq" type="search" placeholder="지역, 골프장 이름 검색 (예: 용인, 여주)" aria-label="골프장 검색" autocomplete="off"><button id="fmenu" aria-label="TeeupMate 전체 메뉴">TeeupMate</button></div><div class="msr" id="msr" hidden></div>'+
-  '<div class="fch scrollx" role="group" aria-label="골프장 필터"><button data-fc="rg"></button><button data-fc="cap">그린피 20만↓</button><button data-fc="tl">'+ms('directions_car')+'1시간 이내</button><button data-fc="vis">방문한 곳만</button><button data-fc="ev">이벤트</button><button data-fc="fav">즐겨찾기</button><button data-fc="more">'+ms('tune')+'유형</button><button data-fc="list">목록</button></div></header>'+
+  '<div class="fch scrollx" role="group" aria-label="골프장 필터"><button data-fc="rg"></button><button data-fc="full">18홀 이상</button><button data-fc="cap">그린피 20만↓</button><button data-fc="tl">'+ms('directions_car')+'1시간 이내</button><button data-fc="vis">방문한 곳만</button><button data-fc="ev">이벤트</button><button data-fc="fav">즐겨찾기</button><button data-fc="more">'+ms('tune')+'유형</button><button data-fc="list">목록</button></div></header>'+
   '<div class="fbot"><div class="frow"><div class="flgw"><div class="flgx" id="flgx" role="group" aria-label="지도 표시 전체 설명" hidden>'+legendHTML()+'</div><button class="flg" id="flgb" aria-label="지도 색 설명 펼치기" aria-expanded="false" aria-controls="flgx"><span><i style="background:var(--c-public)"></i>대중제</span><span><i style="background:var(--c-member)"></i>회원제</span><span><i style="background:var(--org2)"></i>다녀온 곳</span>'+ms('chevron_right')+'</button></div><div class="fctl"><button id="zin" aria-label="확대">'+ms('add')+'</button><button id="zout" aria-label="축소">'+ms('remove')+'</button><button id="floc" aria-label="현재 위치로 이동">'+ms('my_location')+'</button></div></div><div id="mprev" hidden></div></div></section>';
   function chips(){
     var rl=rgList(M.rg),n=0;for(var k in M.tr)if(M.tr[k])n++;
@@ -559,7 +569,7 @@ function viewFind(){
   $$('[data-fc]',main).forEach(function(b){b.addEventListener('click',function(){var k=b.getAttribute('data-fc');
     if(k==='rg')return rgSheet();if(k==='more')return trSheet();if(k==='list'){location.hash='#list';return}
     if(k==='cap')M.cap=M.cap?0:200000;else if(k==='tl')M.tl=M.tl?0:60;else M[k]=!M[k];
-    redo(!!M[k])})});
+    redo(k!=='full'&&!!M[k])})});
   $('#fmenu').addEventListener('click',menuSheet);
   $('#flgb').addEventListener('click',function(){legendOpen($('#flgx').hidden)});
   $('#floc').addEventListener('click',function(){askLoc(function(){S.origin='me';closeSheet();fcard();goPt(MYPOS)})});
@@ -573,7 +583,7 @@ function viewFind(){
   q.addEventListener('input',function(){
     var t=q.value.replace(/\s+/g,'').toLowerCase();if(t.length<2){sr.hidden=true;return}
     var ar=near(t),hit=ALL.filter(function(c){return c.pt&&c.name.replace(/\s+/g,'').toLowerCase().indexOf(t)>=0}).slice(0,6);
-    sr.innerHTML=(ar.length?'<button data-ar="'+esc(t)+'"><strong>'+esc(q.value.trim())+' 지역</strong><small>'+ar.length+'곳 보기</small></button>':'')+hit.map(function(c){return '<button data-go-id="'+esc(c.id)+'"><strong>'+esc(c.name)+'</strong><small>'+esc(c.region+' '+(c.city||''))+'</small></button>'}).join('')||'<div class="hint" style="padding:10px 14px;margin:0">일치하는 골프장이 없어요</div>';
+    sr.innerHTML=(ar.length?'<button data-ar="'+esc(t)+'"><strong>'+esc(q.value.trim())+' 지역</strong><small>'+ar.length+'곳 보기</small></button>':'')+hit.map(function(c){return '<button data-go-id="'+esc(c.id)+'"><strong>'+esc(c.name)+(isShort(c)?' <i class="badge nine">'+c.holes+'홀</i>':'')+'</strong><small>'+esc(c.region+' '+(c.city||''))+'</small></button>'}).join('')||'<div class="hint" style="padding:10px 14px;margin:0">일치하는 골프장이 없어요</div>';
     sr.hidden=false});
   q.addEventListener('keydown',function(e){if(e.key==='Enter'){var b=$('button',sr);if(!sr.hidden&&b)b.click()}});
   sr.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;sr.hidden=true;q.blur();
