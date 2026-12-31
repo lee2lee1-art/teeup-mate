@@ -62,7 +62,7 @@ function nameOf(line){var m=/^\s*([가-힣]{2,4}|[가-힣]|[A-Za-z]{2,10})(?=[\s
 function isHoleNo(v){return v.every(function(x,i){return x===i+1})||v.every(function(x,i){return x===i+10})}
 function parse(text,courses,today){
   if(last&&last.grid&&last.text===text){var o=parseText(text,courses,today),g=last.grid;applyGrid(o,g);
-    if(g.type==='card'){var m=bySub(matchCourse(g.title,courses),g.sub);o.date=g.date||'';o.cost=0;o.cid=m.length===1?m[0].id:null;o.cands=m.length>1?m:[]}
+    if(g.type==='card'){var m=bySub(matchCourse(g.title,courses),g.sub);o.date=g.date||'';o.cost=0;o.cn=g.cn||[];o.cid=m.length===1?m[0].id:null;o.cands=m.length>1?m:[]}
     return o}
   return parseText(text,courses,today);
 }
@@ -296,7 +296,7 @@ var LAY={
   share:{w:909,h:919,dh:31,mode:'w',half:39,cols:[many(85,82,9)],rows:[[746.5],[831.5]],sum:823,sumMode:'k',date:[380,34,790,76,25,'w'],title:[36,505,740,628],sub:[[95,640,560,686]]},
   photo:{w:1800,h:2400,dh:28,mode:'w',half:36,cols:[many(226.8,73.97,9),many(1042.7,73.97,9)],par:1418,rows:[[1517,1617,1717,1817]],sums:[918,1733],date:[780,108,1020,142,20,'w'],title:[450,52,1350,110],sub:[[300,1222,820,1282],[1100,1222,1640,1282]],names:[36,150]},
   paper:{w:1800,h:1200,dh:25,mode:'k',half:29,cols:[many(210,60,9)],par:362,rows:[[432,500,568,636]],block:434,sum:762,date:[645,28,860,70,28,'k'],title:[90,165,350,225],sub:[[40,274,175,324],[40,708,175,758]],names:[45,155]},
-  lounge:{w:1515,h:1894,dh:27.5,mode:'k',half:62,cols:[many(256,128.4,9)],par:1324.5,rows:[[1447.5]],block:351,sum:1413,date:[90,100,550,165,34,'v'],title:[90,945,1000,1030],sub:[[150,1036,800,1090]]}
+  lounge:{w:1515,h:1894,dh:27.5,mode:'k',half:62,cols:[many(256,128.4,9)],par:1324.5,rows:[[1447.5]],block:351,sum:1413,date:[90,100,550,165,34,'v'],title:[90,945,1000,1030],sub:[[28,1188,700,1246],[28,1539,700,1597]],subMode:'k'}
 };
 function inkOf(px,mode){
   return mode==='k'?function(x,y){return px.lum(x,y)<135}:mode==='v'?function(x,y){return px.lo(x,y)>241}:function(x,y){return px.lo(x,y)>188}}
@@ -531,9 +531,35 @@ function nameCrop(cv,b,mode){
     v=mode==='k'?v:Math.max(0,Math.min(255,(v-(mode==='v'?10:35))*6));p[i]=p[i+1]=p[i+2]=v}
   x.putImageData(d,pad,pad);return o;
 }
+/* 자주 쓰는 영어 코스 이름: 한 글자만 다르게 읽힌 것을 바로잡음 */
+var CNAMES='lake,hill,valley,mountain,sky,west,east,south,north,silk,ocean,pine,forest,creek,river,garden,green,classic,rock,wood,stone,cherry,birch,dream,challenge,victory,star,moon,bear,eagle,palm,links,dunes,park,view,cliff,island,rose,lotus,maple,asia,america,australia,africa,europe,crystal,emerald,ruby,diamond,royal,king,queen,central,out,in'.split(',');
+function fixName(t){
+  var k=t.toLowerCase();if(k.length<4||CNAMES.indexOf(k)>=0)return t;
+  var m=CNAMES.filter(function(c){if(c.length!==k.length||c.length<4)return false;var d=0;for(var i=0;i<c.length;i++)if(c[i]!==k[i])d++;return d===1});
+  if(m.length!==1)return t;return t===t.toUpperCase()?m[0].toUpperCase():m[0].charAt(0).toUpperCase()+m[0].slice(1);
+}
+function mergeWords(a,b){
+  function list(d,re,ko){return (d.words||[]).map(function(w){var t=w.text.replace(/[^0-9A-Za-z가-힣]/g,'');return {t:ko?t:fixName(t),c:w.confidence,x0:w.bbox.x0,x1:w.bbox.x1,ok:re.test(t),comma:/[,.;]$/.test(w.text)}})}
+  /* 한글은 글자마다 끊겨 나올 때가 있어 붙어 있는 것끼리 먼저 이음 */
+  var w0=[];(a.words||[]).slice().sort(function(p,q){return p.bbox.x0-q.bbox.x0}).forEach(function(w){var l=w0[w0.length-1],h=Math.max(w.bbox.y1-w.bbox.y0,l?l.bbox.y1-l.bbox.y0:0);
+    if(l&&/[가-힣]$/.test(l.text)&&/^[가-힣]/.test(w.text)&&w.bbox.x0-l.bbox.x1<h*0.7){l.text+=w.text;l.confidence=Math.max(l.confidence,w.confidence);l.bbox={x0:l.bbox.x0,x1:w.bbox.x1,y0:Math.min(l.bbox.y0,w.bbox.y0),y1:Math.max(l.bbox.y1,w.bbox.y1)}}
+    else w0.push({text:w.text,confidence:w.confidence,bbox:w.bbox})});
+  a={words:w0};
+  var K=list(a,/^[가-힣]+\d?$/,true),E=list(b,/^[A-Za-z][A-Za-z0-9]*$/),all=K.concat(E),out=[];
+  all.filter(function(q){return q.ok&&(q.c>=45||q.t.length===1&&/[A-Z]/.test(q.t))}).sort(function(p,q){return q.c-p.c}).forEach(function(q){
+    if(out.some(function(o){return Math.min(o.x1,q.x1)-Math.max(o.x0,q.x0)>Math.min(o.x1-o.x0,q.x1-q.x0)*0.3}))return;
+    q.comma=all.some(function(o){return o.comma&&Math.abs(o.x1-q.x1)<Math.max(14,(q.x1-q.x0)*0.25)});out.push(q)});
+  return out.sort(function(p,q){return p.x0-q.x0});
+}
+/* 'Lake, Hill'처럼 한 줄에 적힌 두 코스를 나눔 */
+function halve(p){
+  var i=-1;(p||[]).forEach(function(q,n){if(i<0&&q.comma&&n<p.length-1)i=n+1});
+  if(i<0)i=p.length%2?0:p.length/2;if(!i)return ['',''];
+  return [p.slice(0,i),p.slice(i)].map(function(z){return z.map(function(q){return q.t}).join(' ')});
+}
 /* 정해진 양식: 숫자는 바로 읽고, 골프장·동반자 이름만 글자 인식을 씀 */
 function readNames(cv,g,progress){
-  var px=pixels(cv);
+  var px=pixels(cv),we;
   /* 가린 이름의 별표 두 개: 크기가 같은 작은 덩어리 둘이 이름 끝에 나란히 있음 */
   function masked(b){var q=blobs(px,[b.x,b.y,b.x+b.w,b.y+b.h],LAY[g.kind].mode).filter(function(o){return o.n>b.lh}),m=q[q.length-1],n=q[q.length-2];
     return !!(m&&n&&m.h<b.lh*0.62&&n.h<b.lh*0.62&&m.w<b.lh*0.62&&m.w>b.lh*0.25&&Math.abs(m.w-n.w)<b.lh*0.12&&Math.abs(m.h-n.h)<b.lh*0.12&&Math.abs(m.y-n.y)<b.lh*0.12&&m.x-n.x-n.w<b.lh*0.3)}
@@ -541,13 +567,20 @@ function readNames(cv,g,progress){
   g.title='';g.names=[];
   return lib().then(function(){return root.Tesseract.createWorker('kor',1,{logger:function(m){if(progress)progress(m.status==='recognizing text'?90:60)}})}).then(function(x){w=x;
     return w.setParameters({tessedit_pageseg_mode:'6'})}).then(function(){var T=L.title;return w.recognize(nameCrop(cv,box(T[0],T[1],T[2],T[3],45),g.kind==='paper'?'raw':g.kind==='lounge'?'v':'w'))}).then(function(r){g.title=ko(r.data.text);
-    var c2=w.setParameters({tessedit_pageseg_mode:'7'});L.sub.forEach(function(b){c2=c2.then(function(){return w.recognize(nameCrop(cv,box(b[0],b[1],b[2],b[3],38),g.kind==='lounge'?'v':'w'))}).then(function(r){g.sub=((g.sub||'')+' '+ko(r.data.text)).trim()})});
+    /* 코스 이름: 한글 모델과 영어 모델로 각각 읽어 단어마다 더 확실한 쪽을 씀 */
+    var parts=[],c2=w.setParameters({tessedit_pageseg_mode:'7'}).then(function(){return root.Tesseract.createWorker('eng',1)}).then(function(x){we=x;return we.setParameters({tessedit_pageseg_mode:'7'})});
+    L.sub.forEach(function(b){c2=c2.then(function(){var im=nameCrop(cv,box(b[0],b[1],b[2],b[3],38),L.subMode||'w');
+      return w.recognize(im).then(function(r1){return we.recognize(im).then(function(r2){var m=mergeWords(r1.data,r2.data);if(m.length||L.sub.length<2)return parts.push(m);
+        /* 'P'처럼 한 글자뿐인 이름 */
+        return we.setParameters({tessedit_pageseg_mode:'10'}).then(function(){return we.recognize(im)}).then(function(r3){parts.push(mergeWords({},r3.data));return we.setParameters({tessedit_pageseg_mode:'7'})})})})})});
+    c2=c2.then(function(){var nm=parts.length>1?parts.map(function(p){return p.map(function(q){return q.t}).join(' ')}):halve(parts[0]);
+      g.cn=nm.map(function(t){return t.slice(0,20)});g.sub=g.cn.filter(Boolean).join(', ')},function(){});
     return c2}).then(function(){
     if(!L.names)return;
     var ch=w.setParameters({tessedit_pageseg_mode:'7'});
     g.halves[0].rows.forEach(function(q,j){var y=L.rows[0][j],nb=box(L.names[0],y-26,L.names[1],y+26,34);ch=ch.then(function(){return w.recognize(nameCrop(cv,nb,L.mode))}).then(function(r){
       var t=r.data.text.replace(/\s/g,''),m=/[가-힣]+/.exec(t),v=m?m[0].slice(0,5):'';g.names[j]=v&&(v.length===1||masked(nb))?v.charAt(0)+'**':v})});
-    return ch}).then(function(){w.terminate()},function(){if(w)w.terminate()});
+    return ch}).then(function(){w.terminate();if(we)we.terminate()},function(){if(w)w.terminate();if(we)we.terminate()});
 }
 function read(file,progress){
   return load(file,2400).then(function(cv){var g=cardGrid(pixels(cv));if(!g)return readAny(file,progress);
@@ -558,7 +591,7 @@ function read(file,progress){
     /* 한쪽만 읽혔으면 일반 방식으로도 읽어 보고, 그쪽이 다 맞으면 그것을 씀 */
     var pre=g.good<g.halves.length?readAny(file,progress).then(function(t){return last&&last.grid&&last.grid.halves.length>1&&!applyGrid({},last.grid).check.length?t:null},function(){return null}):Promise.resolve(null);
     return pre.then(function(t){if(t!==null)return t;return readNames(cv,g,progress).then(function(){
-      var text=[g.title,/[가-힣]{2}/.test(g.sub||'')?g.sub:'',g.date].concat(g.halves[0].rows.map(function(r,j){return ((g.names[j]||'').indexOf('*')<0&&g.names[j]||(j?'동반자 '+j:'내 기록'))+' '+g.halves.map(function(h){return h.rows[j]?h.rows[j].rel.map(function(v){return v==='x'?'-':v===null?'?':v}).join(' ')+' ('+(h.rows[j].t||'?')+')':''}).join(' / ')})).filter(Boolean).join('\n');
+      var text=[g.title,g.sub||'',g.date].concat(g.halves[0].rows.map(function(r,j){return ((g.names[j]||'').indexOf('*')<0&&g.names[j]||(j?'동반자 '+j:'내 기록'))+' '+g.halves.map(function(h){return h.rows[j]?h.rows[j].rel.map(function(v){return v==='x'?'-':v===null?'?':v}).join(' ')+' ('+(h.rows[j].t||'?')+')':''}).join(' / ')})).filter(Boolean).join('\n');
       last={text:text,grid:g};return text})})});
 }
 /* 그 밖의 양식: 사진 전체를 글자 인식으로 읽음 */
