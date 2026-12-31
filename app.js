@@ -542,11 +542,11 @@ function viewFind(){
   if(!M.rg||typeof M.rg!=='object')M.rg={};
   main.innerHTML='<section class="fd" aria-label="전국 골프장 지도"><div class="mapwrap">'+(K.ok?'<div id="kmap" style="width:100%;height:100%"></div>':'<svg id="svg" viewBox="0 0 '+W+' '+HH+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="대한민국 골프장 지도"><g id="vp"><g id="base"></g><g id="dyn"></g></g></svg>')+'<div class="maptip" id="tip" hidden></div></div>'+
   '<header class="ftb"><div class="fsr">'+ms('search')+'<input id="msq" type="search" placeholder="지역, 골프장 이름 검색 (예: 용인, 여주)" aria-label="골프장 검색" autocomplete="off"><button id="fmenu" aria-label="TeeupMate 전체 메뉴">TeeupMate</button></div><div class="msr" id="msr" hidden></div>'+
-  '<div class="fch scrollx" role="group" aria-label="골프장 필터"><button data-fc="rg"></button><button data-fc="full">18홀 이상</button><button data-fc="cap">그린피 20만↓</button><button data-fc="tl">'+ms('directions_car')+'1시간 이내</button><button data-fc="vis">방문한 곳만</button><button data-fc="ev">이벤트</button><button data-fc="fav">즐겨찾기</button><button data-fc="more">'+ms('tune')+'유형</button><button data-fc="list">목록</button></div></header>'+
+  '<div class="fch scrollx" role="group" aria-label="골프장 필터"><button data-fc="mymap">'+ms('map')+'나의 골프 지도</button><button data-fc="rg"></button><button data-fc="full">18홀 이상</button><button data-fc="cap">그린피 20만↓</button><button data-fc="tl">'+ms('directions_car')+'1시간 이내</button><button data-fc="vis">방문한 곳만</button><button data-fc="ev">이벤트</button><button data-fc="fav">즐겨찾기</button><button data-fc="more">'+ms('tune')+'유형</button></div></header>'+
   '<div class="fbot"><div class="frow"><div class="flgw"><div class="flgx" id="flgx" role="group" aria-label="지도 표시 전체 설명" hidden>'+legendHTML()+'</div><button class="flg" id="flgb" aria-label="지도 색 설명 펼치기" aria-expanded="false" aria-controls="flgx"><span><i style="background:var(--c-public)"></i>대중제</span><span><i style="background:var(--c-member)"></i>회원제</span><span><i style="background:var(--org2)"></i>다녀온 곳</span>'+ms('chevron_right')+'</button></div><div class="fctl"><button id="zin" aria-label="확대">'+ms('add')+'</button><button id="zout" aria-label="축소">'+ms('remove')+'</button><button id="floc" aria-label="현재 위치로 이동">'+ms('my_location')+'</button></div></div><div id="mprev" hidden></div></div></section>';
   function chips(){
     var rl=rgList(M.rg),n=0;for(var k in M.tr)if(M.tr[k])n++;
-    $$('[data-fc]',main).forEach(function(b){var k=b.getAttribute('data-fc'),on=k==='rg'?rl.length>0:k==='cap'?!!M.cap:k==='tl'?!!M.tl:k==='more'?n>0:k==='list'?false:!!M[k];
+    $$('[data-fc]',main).forEach(function(b){var k=b.getAttribute('data-fc'),on=k==='rg'?rl.length>0:k==='cap'?!!M.cap:k==='tl'?!!M.tl:k==='more'?n>0:k==='mymap'?false:!!M[k];
       if(k==='rg')b.textContent=rl.length?(rl.length>2?rl.slice(0,2).join('·')+' 외 '+(rl.length-2):rl.join('·')):'지역 전체';
       b.className=on?(k==='rg'?'on or':'on'):'';b.setAttribute('aria-pressed',on)});
   }
@@ -567,7 +567,7 @@ function viewFind(){
     $$('[data-mt]',$('#sheet')).forEach(function(b){b.addEventListener('click',function(){var k=b.getAttribute('data-mt');M.tr[k]=!M.tr[k];redo();trSheet()})});
   }
   $$('[data-fc]',main).forEach(function(b){b.addEventListener('click',function(){var k=b.getAttribute('data-fc');
-    if(k==='rg')return rgSheet();if(k==='more')return trSheet();if(k==='list'){location.hash='#list';return}
+    if(k==='rg')return rgSheet();if(k==='more')return trSheet();if(k==='mymap'){location.hash='#mymap';return}
     if(k==='cap')M.cap=M.cap?0:200000;else if(k==='tl')M.tl=M.tl?0:60;else M[k]=!M[k];
     redo(k!=='full'&&!!M[k])})});
   $('#fmenu').addEventListener('click',menuSheet);
@@ -619,10 +619,13 @@ function goPt(p){if(!p)return;
 /* 화면 곳곳의 출처 문구를 한곳에 모음 */
 function srcSheet(){openOverlay('<div class="shead"><div><h2>정보 출처</h2></div><button class="x" data-close aria-label="닫기">×</button></div><div class="sbody"><div class="blk"><dl class="kv"><dt>요금·이벤트</dt><dd>각 골프장 공식 홈페이지</dd><dt>날씨</dt><dd>'+((window.WEATHER||{}).source==='kma'?'기상청 단기예보(공공데이터포털)':link('https://open-meteo.com/','Weather data by Open-Meteo.com')+' (CC BY 4.0)')+'</dd><dt>주변 식당</dt><dd>한국관광공사 관광정보(공공데이터포털)</dd><dt>골프연습장</dt><dd>행정안전부 골프연습장업 인허가 정보(공공데이터포털)</dd><dt>군 골프장</dt><dd>국방부 훈령 별표</dd></dl></div></div>')}
 function menuSheet(){
-  var L=[['list','골프장 목록'],['compare','그린피 비교'],['practice','연습장'],['food','식당'],['my','내 골프 (로그인 · 예약 · 즐겨찾기)']];
+  var L=[['list','골프장 목록'],['compare','그린피 비교'],['practice','연습장'],['food','식당'],['log','마이페이지 (라운드 기록 · 내 정보)']];
   openOverlay('<div class="shead"><div><h2>전체 메뉴</h2></div><button class="x" data-close aria-label="닫기">×</button></div><div class="sbody"><div class="mnu">'+L.map(function(x){return '<button data-go="'+x[0]+'">'+x[1]+ms('chevron_right')+'</button>'}).join('')+'</div><p class="legal-links small" style="text-align:center"><a href="#" data-legal="terms">이용 안내·면책</a><span>·</span><a href="#" data-legal="privacy">개인정보 처리방침</a><span>·</span><a href="javascript:void(0)" id="srcs">정보 출처</a></p></div>');
   $('#srcs').addEventListener('click',srcSheet);
 }
+
+/* 마이페이지 위쪽 전환 */
+function myTabs(v){return '<div class="mytabs" role="tablist">'+[['log','라운드 기록'],['my','내 정보']].map(function(x){return '<button role="tab" data-go="'+x[0]+'" aria-selected="'+(v===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'}
 
 /* 라운드 기록 */
 var LG={tab:'log'},WK=['일','월','화','수','목','금','토'];
@@ -643,12 +646,12 @@ function viewLog(){
   rs.forEach(function(r){var o=g[r.cid]||(g[r.cid]={n:0,t:[],b:null});o.n++;if(r.total){o.t.push(r.total);if(!o.b||r.total<o.b.total)o.b=r}});
   var gk=Object.keys(g).filter(function(k){return g[k].b}).sort(function(a,b){return g[a].b.total-g[b].b.total});
   var empty='<div class="emp"><p>아직 기록이 없어요</p></div>';
-  main.innerHTML='<section class="st"><header class="sth"><div><h1>라운드 기록</h1></div><button class="b3" data-log="">'+ms('add')+'기록 추가</button></header><div class="stm">'+
+  main.innerHTML='<section class="st"><header class="sth"><div><h1>마이페이지</h1></div><button class="b3" data-log="">'+ms('add')+'기록 추가</button></header><div class="stm">'+myTabs('log')+
    '<section class="ss" aria-label="올해 라운드 요약"><div><small>올해 라운드</small><b>'+rs.filter(function(r){return r.date.slice(0,4)===yr}).length+'회</b></div><div><small>평균 스코어</small><b class="g">'+avg+'</b></div><div><small>베스트</small><b class="o">'+(best?best+'타':'–')+'</b></div></section>'+
    '<div class="tb" role="tablist">'+[['log','라운드 일지'],['best','골프장별 최고']].map(function(x){return '<button role="tab" data-lt="'+x[0]+'" aria-selected="'+(LG.tab===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'+
    (LG.tab==='log'?(rs.length?rs.map(rcard).join(''):empty):
     (gk.length?gk.map(function(k){var o=g[k],a=o.t.reduce(function(x,y){return x+y},0)/o.t.length;return '<article class="rc bs" data-bo="'+esc(k)+'" role="button" tabindex="0"><div><h2>'+esc(BY[k].name)+'</h2><p>총 '+o.n+'회 라운드 · '+o.b.date.replace(/-/g,'.')+' 달성</p></div><div class="rcs"><b class="g">'+o.b.total+'타</b><small class="'+(o.b.total===best?'o':'')+'">'+(o.b.total===best?'개인 베스트':o.n===1?'첫 방문':'평균 '+a.toFixed(1)+'타')+'</small></div></article>'}).join(''):empty))+
-   '<button class="lnk" data-go="my">통계 · 즐겨찾기 · 백업'+ms('chevron_right')+'</button></div></section>';
+   '</div></section>';
   $$('[data-lt]',main).forEach(function(b){b.addEventListener('click',function(){LG.tab=b.getAttribute('data-lt');viewLog()})});
   $$('[data-round],[data-bo]',main).forEach(function(a){function go(){var k=a.getAttribute('data-bo');if(k){openSheet(k);return}
     var r=S.rounds.filter(function(x){return x.id===a.getAttribute('data-round')})[0];if(r)openOverlay('<div class="shead"><div><h2>'+esc(BY[r.cid].name)+'</h2><p>'+dstr(r.date)+'</p></div><button class="x" data-close aria-label="닫기">×</button></div><div class="sbody"><div class="blk">'+roundHTML(r,false)+'</div></div>')}
@@ -1302,7 +1305,7 @@ function viewMy(){
   var rated=Object.keys(S.rate).filter(function(k){return BY[k]});
   var memos=Object.keys(S.memo).filter(function(k){return BY[k]&&S.memo[k].length});
   var rec=(S.recent||[]).filter(function(k){return BY[k]});
-  main.innerHTML='<section class="page"><div class="eyebrow">내 골프</div><h1>마이페이지</h1>'+auHTML()+dpCard()+planCard()+bkMyHTML()+myGolfHTML()+
+  main.innerHTML='<section class="page"><h1>마이페이지</h1>'+myTabs('my')+auHTML()+dpCard()+planCard()+bkMyHTML()+myGolfHTML()+
   (favs.length?'<div class="card"><h3>즐겨찾기 ('+favs.length+')</h3><div class="list">'+favs.map(card).join('')+'</div></div>':'')+
   (rated.length||memos.length?'<div class="card"><h3>내 평점·메모 ('+Math.max(rated.length,memos.length)+')</h3><div class="list">'+Array.from(new Set(rated.concat(memos))).map(function(k){var c=BY[k];return card(c).replace('</small>','</small><small style="color:#b8860b">'+(S.rate[k]?'내 평점 '+'★'.repeat(S.rate[k]):'')+(S.memo[k]&&S.memo[k].length?' · 메모 '+S.memo[k].length+'건':'')+'</small>')}).join('')+'</div></div>':'')+
   (rec.length?'<div class="card"><h3>최근 본 골프장</h3><div class="list">'+rec.slice(0,8).map(function(k){return card(BY[k])}).join('')+'</div></div>':'')+
@@ -1764,7 +1767,7 @@ function current(){var h=(location.hash||'').replace('#','');return VIEWS[h]?h:'
 function render(){
   var v=current();document.body.setAttribute('data-v',v==='map'?'home':v);VIEWS[v]();if(v==='events')v='list';if(v==='map')v='home';
   $$('.topnav [data-go]').forEach(function(b){var g=b.getAttribute('data-go');b.classList.toggle('on',g===v)});
-  $$('.bnav [data-go]').forEach(function(b){var g=b.getAttribute('data-go');b.classList.toggle('on',g===v||(g==='home'&&/^(list|compare|practice|food)$/.test(v))||(g==='log'&&v==='my'))});
+  $$('.bnav [data-go]').forEach(function(b){var g=b.getAttribute('data-go');b.classList.toggle('on',g===v||(g==='home'&&v==='mymap')||(g==='list'&&/^(compare|practice|food)$/.test(v))||(g==='log'&&v==='my'))});
   window.scrollTo(0,0);
 }
 document.addEventListener('click',function(e){
